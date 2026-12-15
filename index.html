@@ -1,0 +1,2719 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>스마트 스터디 플래너 - 가족 공유 에디션</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard & Inter 폰트 -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+          },
+          boxShadow: {
+            'soft': '0 4px 20px -2px rgba(15, 23, 42, 0.06)',
+            'sheet': '0 -10px 30px -5px rgba(15, 23, 42, 0.16)',
+            'nav': '0 -2px 16px rgba(15, 23, 42, 0.06)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Pretendard', 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .touch-scale {
+      transition: transform 0.14s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .touch-scale:active { transform: scale(0.96); }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-sheet-up {
+      animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes syncPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+    .sync-pulse { animation: syncPulse 0.8s ease-in-out 2; }
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900">
+
+  <!-- ========================================================================= -->
+  <!-- [화면 0] 로그인 / 회원가입 / 비밀번호 재설정 인증 게이트 화면 -->
+  <!-- ========================================================================= -->
+  <div id="auth-screen" class="min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-to-br from-indigo-50 via-slate-50 to-emerald-50">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
+      <!-- 상단 헤더 -->
+      <div class="bg-indigo-600 px-6 py-6 text-white text-center relative">
+        <button id="auth-header-fb-btn" onclick="openFbConfigModal()" title="Firebase 설정" class="absolute top-4 right-4 w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm transition-colors">
+          <i class="fa-solid fa-gear"></i>
+        </button>
+        <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center mx-auto mb-3 shadow-sm">
+          <i class="fa-solid fa-house-user text-2xl text-white"></i>
+        </div>
+        <h1 class="text-xl font-extrabold tracking-tight">스마트 스터디 플래너</h1>
+        <p class="text-xs text-indigo-100 mt-1 font-medium">가족 공유 에디션 · 7과목 · 1·2·3차 회독 실시간 동기화</p>
+      </div>
+
+      <!-- Firebase 연결 안내 배지 (DEFAULT_FIREBASE_CONFIG 입력 시 자동 숨김) -->
+      <div id="auth-fb-status-bar" class="px-6 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-xs">
+        <span id="auth-fb-status-text" class="font-bold text-slate-600 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span>Firebase 설정 확인 중...</span>
+        </span>
+        <button onclick="openFbConfigModal()" class="font-extrabold text-indigo-600 hover:underline">
+          설정 입력/변경
+        </button>
+      </div>
+
+      <!-- 탭 메뉴 (로그인 / 회원가입 / 비밀번호 찾기) -->
+      <div class="p-6">
+        <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-2xl mb-5">
+          <button type="button" onclick="switchAuthTab('login')" id="auth-tab-login" class="auth-tab-btn py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-indigo-600 shadow-2xs transition-all">
+            로그인
+          </button>
+          <button type="button" onclick="switchAuthTab('signup')" id="auth-tab-signup" class="auth-tab-btn py-2 rounded-xl text-xs sm:text-sm font-extrabold text-slate-500 hover:text-slate-800 transition-all">
+            회원가입
+          </button>
+          <button type="button" onclick="switchAuthTab('reset')" id="auth-tab-reset" class="auth-tab-btn py-2 rounded-xl text-xs sm:text-sm font-extrabold text-slate-500 hover:text-slate-800 transition-all">
+            비밀번호 찾기
+          </button>
+        </div>
+
+        <!-- [탭 1] 로그인 폼 -->
+        <form id="form-login" onsubmit="handleAuthLogin(event)" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">이메일 (아이디)</label>
+            <input type="email" id="login-email" required placeholder="example@email.com"
+              class="w-full h-12 px-4 rounded-2xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">비밀번호</label>
+            <input type="password" id="login-password" required placeholder="비밀번호 6자 이상"
+              class="w-full h-12 px-4 rounded-2xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button type="submit" id="btn-submit-login" class="w-full h-12 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md shadow-indigo-600/20 transition-all touch-scale mt-2">
+            로그인하고 플래너 열기
+          </button>
+        </form>
+
+        <!-- [탭 2] 회원가입 폼 -->
+        <form id="form-signup" onsubmit="handleAuthSignup(event)" class="hidden space-y-3.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">이름 / 닉네임</label>
+              <input type="text" id="signup-nickname" required placeholder="예: 아빠, 엄마, 민수"
+                class="w-full h-11 px-3.5 rounded-2xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">가족 코드 (공유용)</label>
+              <input type="text" id="signup-family-code" required placeholder="예: myfamily2026"
+                class="w-full h-11 px-3.5 rounded-2xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 -mt-1">
+            * 가족끼리 <strong>동일한 가족 코드</strong>를 입력하면 서로의 오늘 달성률 보드를 함께 볼 수 있습니다.
+          </p>
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">이메일 (아이디)</label>
+            <input type="email" id="signup-email" required placeholder="example@email.com"
+              class="w-full h-11 px-3.5 rounded-2xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">비밀번호 (6자 이상)</label>
+            <input type="password" id="signup-password" required minlength="6" placeholder="6자 이상 입력"
+              class="w-full h-11 px-3.5 rounded-2xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button type="submit" id="btn-submit-signup" class="w-full h-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md shadow-emerald-600/20 transition-all touch-scale mt-1">
+            가족 계정 만들기 및 시작하기
+          </button>
+        </form>
+
+        <!-- [탭 3] 비밀번호 재설정 폼 -->
+        <form id="form-reset" onsubmit="handleAuthReset(event)" class="hidden space-y-3.5">
+          <p class="text-xs text-slate-600 leading-relaxed">
+            가입하신 이메일 주소를 입력하시면 비밀번호 재설정 링크를 메일로 보내드립니다.
+          </p>
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">가입한 이메일 주소</label>
+            <input type="email" id="reset-email" required placeholder="example@email.com"
+              class="w-full h-12 px-4 rounded-2xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button type="submit" class="w-full h-12 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-sm transition-all touch-scale">
+            비밀번호 재설정 메일 보내기
+          </button>
+        </form>
+
+        <!-- 오프라인 체험 버튼 -->
+        <div class="mt-5 pt-4 border-t border-slate-100 text-center">
+          <button type="button" onclick="enterOfflineDemoMode()" class="w-full py-2.5 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition-colors flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-laptop-file text-slate-500"></i>
+            <span>로그인 없이 이 기기에서만 체험하기 (오프라인 모드)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- [메인 앱 루트] 로그인 완료 또는 오프라인 모드 진입 시 표시 -->
+  <!-- ========================================================================= -->
+  <div id="app-root" class="hidden min-h-screen flex flex-col">
+
+    <!-- ======================================================================= -->
+    <!-- [PC 웹 뷰 헤더] -->
+    <!-- ======================================================================= -->
+    <header id="pc-header" class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+        <!-- 1행: 브랜드, 레이아웃 스위처, 뷰 탭, 프로필/계획추가 -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+              <i class="fa-solid fa-book-open-reader text-lg"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-lg font-extrabold text-slate-900 tracking-tight leading-none">스마트 스터디 플래너</h1>
+                <span id="pc-sync-badge" onclick="openProfileModal()" title="클릭하여 내 프로필 및 가족 설정 열기"
+                  class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors">
+                  <span id="pc-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span id="pc-sync-text">실시간 동기화</span>
+                </span>
+              </div>
+              <p id="pc-user-subtitle" class="text-[11px] text-slate-500 mt-1 font-semibold">
+                가족 공유 에디션 · 7과목 · 1·2·3차 회독 관리
+              </p>
+            </div>
+          </div>
+
+          <!-- PC ↔ 모바일 레이아웃 모드 전환 -->
+          <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+            <button onclick="setLayoutMode('auto')" id="btn-layout-auto" class="layout-mode-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1">
+              <i class="fa-solid fa-wand-magic-sparkles text-[11px]"></i><span>자동</span>
+            </button>
+            <button onclick="setLayoutMode('pc')" id="btn-layout-pc" class="layout-mode-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1">
+              <i class="fa-solid fa-desktop text-[11px]"></i><span>PC 웹 뷰</span>
+            </button>
+            <button onclick="setLayoutMode('mobile')" id="btn-layout-mobile" class="layout-mode-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1">
+              <i class="fa-solid fa-mobile-screen-button text-[11px]"></i><span>모바일 뷰</span>
+            </button>
+          </div>
+
+          <!-- 일간 / 주간 / 월간 뷰 탭 -->
+          <nav class="flex bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+            <button onclick="switchView('daily')" id="pc-tab-daily" class="pc-view-tab px-3.5 py-1.5 rounded-lg text-sm font-extrabold transition-all flex items-center gap-1.5">
+              <i class="fa-solid fa-calendar-day text-xs"></i><span>오늘의 공부</span>
+            </button>
+            <button onclick="switchView('weekly')" id="pc-tab-weekly" class="pc-view-tab px-3.5 py-1.5 rounded-lg text-sm font-extrabold transition-all flex items-center gap-1.5">
+              <i class="fa-solid fa-calendar-week text-xs"></i><span>주간 플래너</span>
+            </button>
+            <button onclick="switchView('monthly')" id="pc-tab-monthly" class="pc-view-tab px-3.5 py-1.5 rounded-lg text-sm font-extrabold transition-all flex items-center gap-1.5">
+              <i class="fa-solid fa-calendar-days text-xs"></i><span>월간 플래너</span>
+            </button>
+          </nav>
+
+          <!-- 우측 액션 (계획 추가, 내 정보/가족/로그아웃) -->
+          <div class="flex items-center gap-2">
+            <button onclick="openTaskModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-extrabold shadow-xs transition-all flex items-center gap-1.5 touch-scale">
+              <i class="fa-solid fa-plus text-xs"></i><span>계획 추가</span>
+            </button>
+            <button onclick="openProfileModal()" class="px-3.5 py-2 rounded-xl text-sm font-extrabold bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition-all flex items-center gap-1.5 touch-scale">
+              <i class="fa-solid fa-user-gear text-xs text-amber-400"></i>
+              <span id="pc-header-nickname">내 정보 · 가족</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2행: 날짜 네비게이션 ('월.일(요일)') & 7과목 필터 칩 -->
+        <div class="mt-3 pt-3 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl p-0.5">
+              <button onclick="navigateDate(-1)" class="w-8 h-8 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-white rounded-lg transition-colors" title="이전">
+                <i class="fa-solid fa-chevron-left text-xs"></i>
+              </button>
+              <div id="pc-period-label" class="px-3.5 py-1 text-base font-extrabold text-slate-900 min-w-[145px] text-center select-none"></div>
+              <button onclick="navigateDate(1)" class="w-8 h-8 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-white rounded-lg transition-colors" title="다음">
+                <i class="fa-solid fa-chevron-right text-xs"></i>
+              </button>
+            </div>
+
+            <button onclick="goToToday()" class="px-3 py-1.5 text-xs font-extrabold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl border border-indigo-200/70 transition-colors">
+              오늘로 이동
+            </button>
+
+            <div class="relative">
+              <input type="date" id="pc-date-picker" onchange="onDatePickerChange(this.value)" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" aria-label="날짜 선택" />
+              <button type="button" class="px-3 py-1.5 text-xs font-bold text-slate-600 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 flex items-center gap-1.5 pointer-events-none">
+                <i class="fa-regular fa-calendar text-slate-400"></i><span>날짜 선택</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="pc-subject-filter-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ======================================================================= -->
+    <!-- [PC 웹 뷰 메인 컨테이너] -->
+    <!-- ======================================================================= -->
+    <main id="pc-main-container" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+      <!-- ★ 가족 오늘 달성률 실시간 보드 (PC) -->
+      <section id="pc-family-board" class="bg-white rounded-2xl border border-indigo-100 p-4 shadow-soft">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center text-sm">
+              <i class="fa-solid fa-trophy"></i>
+            </span>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">
+              가족 오늘 달성률 보드 <span id="pc-family-today-label" class="text-indigo-600 ml-1"></span>
+            </h2>
+            <span id="pc-family-code-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              가족 코드: 미설정
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="openCheerModal()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold transition-colors flex items-center gap-1.5">
+              <i class="fa-solid fa-comment-dots text-amber-500"></i>
+              <span>내 응원 한마디 수정</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="pc-family-members-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- JS로 가족 구성원 실시간 카드 렌더링 -->
+        </div>
+      </section>
+
+      <!-- [PC 뷰 1] 오늘의 공부 (7과목 한눈에 보기 보드) -->
+      <section id="pc-view-daily" class="space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-soft">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="pc-daily-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-700">TODAY · 오늘</span>
+                <span id="pc-daily-raw-date" class="text-xs font-bold text-slate-400"></span>
+              </div>
+              <h2 id="pc-daily-title" class="text-2xl font-extrabold text-slate-900 mt-1"></h2>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4 bg-slate-50 px-5 py-3 rounded-2xl border border-slate-200/70">
+              <div>
+                <div class="text-xs font-semibold text-slate-500">총 학습 항목</div>
+                <div class="text-lg font-extrabold text-slate-900"><span id="pc-stat-total">0</span><span class="text-xs font-normal text-slate-500 ml-0.5">개</span></div>
+              </div>
+              <div class="h-8 w-px bg-slate-200"></div>
+              <div>
+                <div class="text-xs font-semibold text-slate-500">1차 완료</div>
+                <div class="text-lg font-extrabold text-sky-600"><span id="pc-stat-s1">0</span><span class="text-xs font-normal text-slate-500 ml-0.5">개</span></div>
+              </div>
+              <div class="h-8 w-px bg-slate-200"></div>
+              <div>
+                <div class="text-xs font-semibold text-slate-500">3차 마스터</div>
+                <div class="text-lg font-extrabold text-emerald-600"><span id="pc-stat-s3">0</span><span class="text-xs font-normal text-slate-500 ml-0.5">개</span></div>
+              </div>
+              <div class="h-8 w-px bg-slate-200"></div>
+              <div class="w-40">
+                <div class="flex justify-between text-xs font-extrabold mb-1">
+                  <span class="text-slate-600">전체 회독률</span>
+                  <span id="pc-stat-percent" class="text-indigo-600">0%</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                  <div id="pc-stat-bar" class="bg-gradient-to-r from-indigo-500 to-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <form onsubmit="handleQuickAdd(event, 'pc')" class="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-2.5">
+            <select id="pc-quick-subject" class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:w-32"></select>
+            <input type="text" id="pc-quick-title" placeholder="선택한 날짜에 바로 공부할 내용을 입력하세요 (예: 비문학 독서 지문 3개 분석)" required
+              class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="text" id="pc-quick-memo" placeholder="목표 시간/페이지 (선택)"
+              class="sm:w-52 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="submit" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-extrabold rounded-xl transition-colors flex items-center justify-center gap-1.5 shrink-0">
+              <i class="fa-solid fa-bolt text-amber-400 text-xs"></i><span>빠른 추가</span>
+            </button>
+          </form>
+        </div>
+
+        <div id="pc-daily-subjects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+      </section>
+
+      <!-- [PC 뷰 2] 주간 플래너 -->
+      <section id="pc-view-weekly" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-soft flex items-center justify-between">
+          <div>
+            <h2 id="pc-weekly-title" class="text-lg font-extrabold text-slate-900">주간 학습 플래너</h2>
+            <p class="text-xs text-slate-500 mt-0.5">날짜 헤더를 클릭하면 해당 날짜의 [오늘의 공부] 상세 보드로 바로 이동합니다.</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs font-bold text-slate-600">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-sky-500"></span> 1차</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-indigo-500"></span> 2차</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span> 3차 마스터</span>
+          </div>
+        </div>
+        <div id="pc-weekly-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3"></div>
+      </section>
+
+      <!-- [PC 뷰 3] 월간 플래너 -->
+      <section id="pc-view-monthly" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-soft flex items-center justify-between">
+          <div>
+            <h2 id="pc-monthly-title" class="text-lg font-extrabold text-slate-900">월간 학습 달력</h2>
+            <p class="text-xs text-slate-500 mt-0.5">각 날짜 칸에 '월.일(요일)'과 과목별 3단계 회독 상태가 표시됩니다. 날짜 클릭 시 일간 뷰로 이동합니다.</p>
+          </div>
+          <div id="pc-monthly-badges" class="flex items-center gap-2 text-xs"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-soft overflow-x-auto">
+          <div class="min-w-[800px]">
+            <div class="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center py-2.5 text-xs font-extrabold text-slate-600">
+              <div>월요일</div><div>화요일</div><div>수요일</div><div>목요일</div><div>금요일</div>
+              <div class="text-blue-600">토요일</div><div class="text-rose-600">일요일</div>
+            </div>
+            <div id="pc-monthly-grid" class="grid grid-cols-7 divide-x divide-y divide-slate-100"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ======================================================================= -->
+    <!-- [모바일 최적화 뷰 컨테이너] 스마트폰 가독성 & 한 손 조작 UI -->
+    <!-- ======================================================================= -->
+    <div id="mobile-shell" class="hidden min-h-screen flex justify-center bg-slate-200/80">
+      <div class="w-full max-w-xl bg-slate-50 min-h-screen flex flex-col relative shadow-2xl border-x border-slate-200">
+        
+        <!-- 모바일 상단 고정 헤더 -->
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+          <div class="px-4 pt-3 pb-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div class="w-9 h-9 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                  <i class="fa-solid fa-book-open-reader text-base"></i>
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <h1 id="mob-header-title" class="text-[16px] font-extrabold text-slate-900 tracking-tight leading-none">스터디 플래너</h1>
+                    <span id="mob-sync-badge" onclick="openProfileModal()" class="cursor-pointer inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span id="mob-sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                      <span id="mob-sync-text">가족연동</span>
+                    </span>
+                  </div>
+                  <p id="mob-user-subtitle" class="text-[11px] font-semibold text-indigo-600 mt-1">모바일 · 3단계 회독</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button onclick="setLayoutMode('pc')" title="PC 웹 화면으로 전환"
+                  class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-700 text-xs font-extrabold border border-slate-200 touch-scale flex items-center gap-1">
+                  <i class="fa-solid fa-desktop text-[11px] text-indigo-600"></i><span>PC뷰</span>
+                </button>
+                <button onclick="goToToday()"
+                  class="min-h-[38px] px-3 py-1.5 rounded-xl bg-indigo-50 active:bg-indigo-100 text-indigo-700 text-xs font-extrabold border border-indigo-200/70 touch-scale">
+                  오늘
+                </button>
+                <div class="relative">
+                  <input type="date" id="mob-date-picker" onchange="onDatePickerChange(this.value)" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer z-10" aria-label="날짜 선택" />
+                  <button type="button" class="w-[38px] h-[38px] rounded-xl bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center pointer-events-none">
+                    <i class="fa-regular fa-calendar text-sm"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-2.5 flex items-center justify-between bg-slate-100/90 rounded-2xl p-1 border border-slate-200/60">
+              <button onclick="navigateDate(-1)" aria-label="이전 기간" class="w-11 h-11 rounded-xl bg-white text-slate-700 shadow-2xs flex items-center justify-center touch-scale">
+                <i class="fa-solid fa-chevron-left text-sm"></i>
+              </button>
+              <div id="mob-period-label" class="text-[17px] font-extrabold text-slate-900 tracking-tight text-center px-2 select-none"></div>
+              <button onclick="navigateDate(1)" aria-label="다음 기간" class="w-11 h-11 rounded-xl bg-white text-slate-700 shadow-2xs flex items-center justify-center touch-scale">
+                <i class="fa-solid fa-chevron-right text-sm"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="mob-subject-filter-bar" class="px-4 pb-3 flex items-center gap-2 overflow-x-auto no-scrollbar"></div>
+        </header>
+
+        <!-- 모바일 메인 콘텐츠 영역 -->
+        <main class="flex-1 px-4 pt-4 pb-32 space-y-4">
+
+          <!-- ★ 가족 오늘 달성률 카드 스트립 (모바일) -->
+          <section id="mob-family-board" class="bg-white rounded-3xl p-4 border border-indigo-100 shadow-soft space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <i class="fa-solid fa-trophy text-amber-500 text-sm"></i>
+                <h2 class="text-sm font-extrabold text-slate-900">가족 오늘 달성률</h2>
+                <span id="mob-family-code-pill" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700">미설정</span>
+              </div>
+              <button onclick="openCheerModal()" class="text-[11px] font-extrabold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-xl border border-amber-200 touch-scale">
+                응원 한마디
+              </button>
+            </div>
+            <div id="mob-family-members-list" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-0.5">
+              <!-- JS로 가족 구성원 가로 스와이프 카드 렌더링 -->
+            </div>
+          </section>
+
+          <!-- [모바일 뷰 1] 오늘 공부 -->
+          <section id="mob-view-daily" class="space-y-4">
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-soft">
+              <div class="flex items-center justify-between gap-4">
+                <div class="space-y-1 flex-1 min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span id="mob-daily-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-700">TODAY</span>
+                    <span id="mob-daily-raw-date" class="text-xs font-semibold text-slate-400"></span>
+                  </div>
+                  <h2 id="mob-daily-title" class="text-xl font-extrabold text-slate-900 leading-snug"></h2>
+                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1 text-xs font-bold text-slate-600">
+                    <span>전체 <strong id="mob-stat-total" class="text-slate-900 text-sm">0</strong>개</span>
+                    <span class="text-slate-300">|</span>
+                    <span class="text-sky-600">1차 <strong id="mob-stat-s1" class="text-sm">0</strong>개</span>
+                    <span class="text-slate-300">|</span>
+                    <span class="text-emerald-600">3차 <strong id="mob-stat-s3" class="text-sm">0</strong>개</span>
+                  </div>
+                </div>
+
+                <div class="relative w-20 h-20 shrink-0 flex items-center justify-center">
+                  <svg class="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+                    <circle cx="40" cy="40" r="32" stroke="#e2e8f0" stroke-width="8" fill="none" />
+                    <circle id="mob-stat-circle" cx="40" cy="40" r="32" stroke="#4f46e5" stroke-width="8" fill="none"
+                      stroke-dasharray="201.06" stroke-dashoffset="201.06" stroke-linecap="round"
+                      class="transition-all duration-500 ease-out" />
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span id="mob-stat-percent" class="text-base font-extrabold text-slate-900 leading-none">0%</span>
+                    <span class="text-[10px] font-bold text-slate-400 mt-0.5">회독률</span>
+                  </div>
+                </div>
+              </div>
+
+              <form onsubmit="handleQuickAdd(event, 'mob')" class="mt-4 pt-3.5 border-t border-slate-100 flex items-center gap-2">
+                <select id="mob-quick-subject" aria-label="과목 선택" class="h-11 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 shrink-0"></select>
+                <input type="text" id="mob-quick-title" placeholder="오늘 할 공부 바로 입력..." required
+                  class="h-11 flex-1 min-w-0 px-3.5 rounded-xl border border-slate-200 bg-white text-[15px] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button type="submit" class="h-11 px-4 rounded-xl bg-slate-900 active:bg-slate-800 text-white text-sm font-extrabold shrink-0 touch-scale">
+                  추가
+                </button>
+              </form>
+            </div>
+
+            <div id="mob-daily-list" class="space-y-3"></div>
+          </section>
+
+          <!-- [모바일 뷰 2] 주간 플래너 -->
+          <section id="mob-view-weekly" class="hidden space-y-4">
+            <div class="bg-white rounded-3xl p-3.5 border border-slate-200/80 shadow-soft">
+              <div class="flex items-center justify-between px-1 mb-2.5">
+                <span class="text-xs font-extrabold text-slate-500">요일 탭하여 학습 목록 확인</span>
+                <span id="mob-weekly-badge" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full">이번 주 0개</span>
+              </div>
+              <div id="mob-weekly-strip" class="grid grid-cols-7 gap-1.5"></div>
+            </div>
+
+            <div class="space-y-3">
+              <div class="flex items-center justify-between px-1">
+                <h2 id="mob-weekly-day-title" class="text-lg font-extrabold text-slate-900"></h2>
+                <button onclick="openTaskModal(null, state.selectedDate)" class="text-xs font-extrabold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-xl border border-indigo-200/70 touch-scale">
+                  + 이 날에 추가
+                </button>
+              </div>
+              <div id="mob-weekly-list" class="space-y-3"></div>
+            </div>
+          </section>
+
+          <!-- [모바일 뷰 3] 월간 플래너 -->
+          <section id="mob-view-monthly" class="hidden space-y-4">
+            <div class="bg-white rounded-3xl p-3.5 border border-slate-200/80 shadow-soft">
+              <div class="flex items-center justify-between mb-3 px-1">
+                <h2 id="mob-monthly-header" class="text-base font-extrabold text-slate-900"></h2>
+                <div id="mob-monthly-pills" class="flex items-center gap-1.5 text-[11px] font-bold"></div>
+              </div>
+
+              <div class="grid grid-cols-7 text-center pb-2 border-b border-slate-100 text-xs font-extrabold text-slate-500">
+                <div>월</div><div>화</div><div>수</div><div>목</div><div>금</div>
+                <div class="text-blue-600">토</div><div class="text-rose-600">일</div>
+              </div>
+              <div id="mob-monthly-grid" class="grid grid-cols-7 gap-1 pt-2"></div>
+
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-500">
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>국어</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>영어</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>사회</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>수학</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>과학</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-stone-500"></span>국사</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-500"></span>기타</span>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <div class="flex items-center justify-between px-1">
+                <div>
+                  <span class="text-[11px] font-extrabold text-indigo-600">선택한 날짜 상세</span>
+                  <h3 id="mob-monthly-agenda-title" class="text-lg font-extrabold text-slate-900"></h3>
+                </div>
+                <button onclick="switchView('daily')" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700 shadow-2xs touch-scale">
+                  오늘 공부로 열기 <i class="fa-solid fa-arrow-right ml-1 text-[10px]"></i>
+                </button>
+              </div>
+              <div id="mob-monthly-agenda-list" class="space-y-3"></div>
+            </div>
+          </section>
+
+        </main>
+
+        <!-- 모바일 플로팅 액션 버튼 (FAB) -->
+        <div class="fixed bottom-20 right-4 sm:right-[calc(50%-18rem+1rem)] z-30 pb-safe">
+          <button onclick="openTaskModal()" class="h-14 px-5 rounded-full bg-indigo-600 active:bg-indigo-700 text-white font-extrabold text-[15px] shadow-lg shadow-indigo-600/30 flex items-center gap-2 touch-scale">
+            <i class="fa-solid fa-plus text-base"></i><span>계획 추가</span>
+          </button>
+        </div>
+
+        <!-- 모바일 하단 4탭 고정 내비게이션 바 -->
+        <nav aria-label="모바일 하단 내비게이션" class="fixed bottom-0 w-full max-w-xl bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-nav z-30 pb-safe">
+          <div class="grid grid-cols-4 h-16">
+            <button onclick="switchView('daily')" id="mob-nav-daily" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-indigo-600 font-extrabold touch-scale">
+              <i class="fa-solid fa-calendar-day text-lg"></i><span class="text-[11px]">오늘 공부</span>
+            </button>
+            <button onclick="switchView('weekly')" id="mob-nav-weekly" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-bold touch-scale">
+              <i class="fa-solid fa-calendar-week text-lg"></i><span class="text-[11px]">주간</span>
+            </button>
+            <button onclick="switchView('monthly')" id="mob-nav-monthly" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-bold touch-scale">
+              <i class="fa-solid fa-calendar-days text-lg"></i><span class="text-[11px]">월간</span>
+            </button>
+            <button onclick="openProfileModal()" id="mob-nav-profile" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-bold touch-scale">
+              <i class="fa-solid fa-user-gear text-lg text-amber-500"></i><span class="text-[11px]">내정보·가족</span>
+            </button>
+          </div>
+        </nav>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- [모달 1] 학습 계획 추가 / 수정 모달 -->
+  <!-- ========================================================================= -->
+  <div id="task-modal" onclick="if(event.target === this) closeTaskModal()" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-sheet animate-sheet-up max-h-[92vh] overflow-y-auto pb-safe">
+      <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 id="modal-title" class="text-lg font-extrabold text-slate-900">새 학습 계획 등록</h3>
+        <button onclick="closeTaskModal()" aria-label="닫기" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center touch-scale">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <form id="task-form" onsubmit="handleSaveTask(event)" class="mt-4 space-y-4">
+        <input type="hidden" id="edit-task-id" />
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-600 mb-1.5">학습 날짜</label>
+          <div class="flex items-center gap-3">
+            <input type="date" id="modal-date" required class="flex-1 h-12 px-3.5 rounded-2xl border border-slate-200 bg-slate-50 text-[15px] font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <span id="modal-date-formatted" class="px-3.5 py-2.5 rounded-2xl bg-indigo-50 text-indigo-700 text-sm font-extrabold shrink-0"></span>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-600 mb-1.5">과목 선택 (7과목)</label>
+          <input type="hidden" id="modal-subject" value="국어" />
+          <div id="modal-subject-pills" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-600 mb-1.5">공부할 내용 (제목)</label>
+          <input type="text" id="modal-task-title" required placeholder="예: 비문학 독서 지문 3개 분석 및 오답 정리"
+            class="w-full h-12 px-4 rounded-2xl border border-slate-200 text-[15px] font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-600 mb-1.5">목표 시간 / 페이지 범위 (선택)</label>
+          <input type="text" id="modal-task-memo" placeholder="예: 교재 p.42~55 / 50분 집중"
+            class="w-full h-12 px-4 rounded-2xl border border-slate-200 text-[15px] focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-600 mb-1.5">3단계 회독 체크</label>
+          <div class="grid grid-cols-3 gap-2.5">
+            <label class="h-12 flex items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 cursor-pointer has-[:checked]:bg-sky-50 has-[:checked]:border-sky-500 has-[:checked]:text-sky-700 font-extrabold text-sm touch-scale">
+              <input type="checkbox" id="modal-stage-1" class="accent-sky-600 w-4 h-4" /><span>1차 완료</span>
+            </label>
+            <label class="h-12 flex items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 cursor-pointer has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-500 has-[:checked]:text-indigo-700 font-extrabold text-sm touch-scale">
+              <input type="checkbox" id="modal-stage-2" class="accent-indigo-600 w-4 h-4" /><span>2차 완료</span>
+            </label>
+            <label class="h-12 flex items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 cursor-pointer has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 has-[:checked]:text-emerald-700 font-extrabold text-sm touch-scale">
+              <input type="checkbox" id="modal-stage-3" class="accent-emerald-600 w-4 h-4" /><span>3차 완료</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 pt-2">
+          <button type="button" onclick="closeTaskModal()" class="flex-1 h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-[15px] touch-scale">취소</button>
+          <button type="submit" class="flex-[2] h-12 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[15px] shadow-md shadow-indigo-600/20 touch-scale">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- [모달 2] 내 프로필 · 가족 코드 설정 · 백업 · 로그아웃 모달 -->
+  <!-- ========================================================================= -->
+  <div id="profile-modal" onclick="if(event.target === this) closeProfileModal()" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-sheet animate-sheet-up max-h-[92vh] overflow-y-auto pb-safe">
+      <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+            <i class="fa-solid fa-user-gear"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">내 프로필 및 가족 공유 설정</h3>
+            <p id="profile-email-display" class="text-xs font-semibold text-slate-500">오프라인 체험 모드</p>
+          </div>
+        </div>
+        <button onclick="closeProfileModal()" aria-label="닫기" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center touch-scale">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-5">
+        <!-- 프로필 & 가족 코드 수정 폼 -->
+        <form onsubmit="handleSaveProfile(event)" class="p-4 rounded-2xl bg-indigo-50/40 border border-indigo-100 space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">내 닉네임 (가족 보드 표시)</label>
+              <input type="text" id="profile-nickname-input" required placeholder="예: 아빠, 엄마, 민수"
+                class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">가족 공유 코드</label>
+              <input type="text" id="profile-family-code-input" placeholder="예: myfamily2026"
+                class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">오늘의 응원 한마디 (가족 보드에 표시)</label>
+            <input type="text" id="profile-cheer-input" maxlength="40" placeholder="예: 오늘 수학 3차 회독까지 파이팅!"
+              class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <button type="submit" class="w-full h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold transition-colors touch-scale">
+            프로필 및 가족 설정 저장하기
+          </button>
+        </form>
+
+        <!-- 데이터 백업 / 복원 / 샘플 / 초기화 -->
+        <div class="space-y-2.5 pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">학습 데이터 백업 및 관리</h4>
+            <span id="profile-task-count" class="text-xs font-extrabold text-indigo-600">총 0개 항목</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="exportDataJSON()" class="h-11 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs flex items-center justify-center gap-1.5 touch-scale">
+              <i class="fa-solid fa-download text-indigo-600"></i><span>JSON 백업 저장</span>
+            </button>
+            <div>
+              <input type="file" id="import-file-input" accept=".json" onchange="importDataJSON(event)" class="hidden" />
+              <button onclick="document.getElementById('import-file-input').click()" class="w-full h-11 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs flex items-center justify-center gap-1.5 touch-scale">
+                <i class="fa-solid fa-upload text-emerald-600"></i><span>JSON 백업 복원</span>
+              </button>
+            </div>
+          </div>
+
+          <button onclick="loadSampleData(true)" class="w-full h-11 px-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 font-extrabold text-xs flex items-center justify-center gap-1.5 touch-scale">
+            <i class="fa-solid fa-wand-magic-sparkles"></i><span>오늘 기준 샘플 학습 데이터 추가하기</span>
+          </button>
+
+          <div id="reset-confirm-box" class="hidden p-3.5 rounded-2xl bg-rose-50 border border-rose-200 space-y-2.5">
+            <p class="text-xs font-extrabold text-rose-700">내 모든 학습 데이터를 삭제하시겠습니까? (클라우드 계정에서도 함께 삭제됩니다)</p>
+            <div class="flex gap-2">
+              <button onclick="clearAllData()" class="flex-1 h-10 rounded-xl bg-rose-600 text-white text-xs font-extrabold touch-scale">모두 삭제</button>
+              <button onclick="toggleResetConfirm(false)" class="flex-1 h-10 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-extrabold touch-scale">취소</button>
+            </div>
+          </div>
+
+          <button id="btn-show-reset" onclick="toggleResetConfirm(true)" class="w-full h-11 px-4 rounded-2xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-extrabold text-xs flex items-center justify-center gap-1.5 touch-scale">
+            <i class="fa-solid fa-trash-can"></i><span>내 학습 데이터 전체 초기화</span>
+          </button>
+        </div>
+
+        <!-- Firebase 설정 변경 & 로그아웃 버튼 -->
+        <div id="profile-bottom-actions" class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2.5">
+          <button type="button" id="profile-fb-config-btn" onclick="closeProfileModal(); openFbConfigModal();" class="h-11 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-center gap-1.5 touch-scale">
+            <i class="fa-solid fa-fire text-amber-500"></i><span>Firebase 설정</span>
+          </button>
+          <button type="button" onclick="handleLogout()" id="btn-logout" class="h-11 px-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 touch-scale">
+            <i class="fa-solid fa-right-from-bracket text-rose-400"></i><span>로그아웃</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- [모달 3] 오늘의 응원 한마디 빠른 수정 모달 -->
+  <!-- ========================================================================= -->
+  <div id="cheer-modal" onclick="if(event.target === this) closeCheerModal()" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-sheet animate-sheet-up pb-safe">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-comment-dots text-amber-500"></i>
+          <span>오늘의 응원 한마디 남기기</span>
+        </h3>
+        <button onclick="closeCheerModal()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="handleQuickCheerSave(event)" class="mt-4 space-y-3">
+        <input type="text" id="quick-cheer-input" maxlength="40" placeholder="예: 저녁 9시까지 목표 100% 달성 가자!"
+          class="w-full h-12 px-4 rounded-2xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <div class="flex gap-2">
+          <button type="button" onclick="closeCheerModal()" class="flex-1 h-11 rounded-2xl bg-slate-100 text-slate-700 text-sm font-extrabold">취소</button>
+          <button type="submit" class="flex-1 h-11 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-extrabold">가족 보드에 올리기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- [모달 4] Firebase Config 설정 모달 (DEFAULT_FIREBASE_CONFIG 미입력 시 사용) -->
+  <!-- ========================================================================= -->
+  <div id="fb-config-modal" onclick="if(event.target === this) closeFbConfigModal()" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-sheet animate-sheet-up max-h-[92vh] overflow-y-auto pb-safe">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-fire text-amber-500"></i>
+          <span>Firebase 프로젝트 연결 설정</span>
+        </h3>
+        <button onclick="closeFbConfigModal()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-4 text-xs text-slate-600">
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 leading-relaxed">
+          <p class="font-extrabold text-slate-800">1. Firebase 콘솔 필수 설정 2가지</p>
+          <ul class="list-disc pl-4 space-y-1">
+            <li><strong>Authentication → Sign-in method</strong>: <code>이메일/비밀번호</code> 사용 설정</li>
+            <li><strong>Firestore Database → 규칙</strong>: 아래 가족 공유 보안 규칙 게시</li>
+          </ul>
+          <pre id="family-rules-snippet" class="p-2.5 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[11px] overflow-x-auto">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    match /families/{familyCode}/members/{userId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}</pre>
+          <button type="button" onclick="copyFamilyRules()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 font-extrabold">
+            <i class="fa-regular fa-copy mr-1"></i> 보안 규칙 복사하기
+          </button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-800 mb-1.5">
+            Firebase Config 붙여넣기 (<code class="text-indigo-600">const firebaseConfig = { ... }</code> 통째로 가능)
+          </label>
+          <textarea id="fb-config-textarea" rows="5" placeholder='{"apiKey": "AIzaSy...", "authDomain": "...", "projectId": "...", ...}'
+            class="w-full p-3 rounded-2xl border border-slate-200 bg-slate-50 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="flex gap-2">
+          <button type="button" onclick="clearSavedFbConfig()" class="px-4 h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-extrabold">초기화</button>
+          <button type="button" onclick="saveFbConfigFromModal()" class="flex-1 h-11 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold shadow-sm">
+            설정 저장 및 연결하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ========================================================================= -->
+  <!-- 메인 애플리케이션 + Firebase Auth & Firestore 가족 공유 실시간 동기화 로직 -->
+  <!-- ========================================================================= -->
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendPasswordResetEmail,
+      updateProfile,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      collection,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    /**
+     * ============================================================================
+     * [GitHub Pages 배포용 설정 영역]
+     * 아래 DEFAULT_FIREBASE_CONFIG 객체에 본인의 Firebase 설정값을 붙여넣고 GitHub에 올리면,
+     * 가족 구성원들이 링크로 접속했을 때 별도 설정 없이 곧바로 회원가입/로그인을 할 수 있습니다.
+     * ============================================================================
+     */
+    const DEFAULT_FIREBASE_CONFIG = null;
+    /* 예시:
+const firebaseConfig = {
+  apiKey: "AIzaSyAZmRlnqjCpN8VUavMJC_WkeX_1o3qonKA",
+  authDomain: "smart-study-planner-b0504.firebaseapp.com",
+  projectId: "smart-study-planner-b0504",
+  storageBucket: "smart-study-planner-b0504.firebasestorage.app",
+  messagingSenderId: "26189764965",
+  appId: "1:26189764965:web:4d7176623ddfdd9d5ae98c"
+};
+    */
+
+    /**
+     * ============================================================================
+     * 1. 상수 및 7개 과목 테마 정의
+     * ============================================================================
+     */
+    const STORAGE_KEY = 'smart_study_planner_family_tasks_v1';
+    const DELETED_KEY = 'smart_study_planner_family_deleted_v1';
+    const PROFILE_PREF_KEY = 'smart_study_planner_family_profile_v1';
+    const FB_CONFIG_PREF_KEY = 'smart_study_planner_fb_config_v1';
+    const LAYOUT_PREF_KEY = 'smart_study_planner_layout_pref_v1';
+    const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+
+    const SUBJECTS = [
+      { id: '국어', name: '국어', icon: 'fa-book', badgeBg: 'bg-rose-100', badgeText: 'text-rose-700', border: 'border-rose-200', headerBg: 'bg-rose-50/70', ring: 'ring-rose-500', dot: 'bg-rose-500' },
+      { id: '영어', name: '영어', icon: 'fa-language', badgeBg: 'bg-sky-100', badgeText: 'text-sky-700', border: 'border-sky-200', headerBg: 'bg-sky-50/70', ring: 'ring-sky-500', dot: 'bg-sky-500' },
+      { id: '사회', name: '사회', icon: 'fa-earth-asia', badgeBg: 'bg-amber-100', badgeText: 'text-amber-800', border: 'border-amber-200', headerBg: 'bg-amber-50/70', ring: 'ring-amber-500', dot: 'bg-amber-500' },
+      { id: '수학', name: '수학', icon: 'fa-square-root-variable', badgeBg: 'bg-indigo-100', badgeText: 'text-indigo-700', border: 'border-indigo-200', headerBg: 'bg-indigo-50/70', ring: 'ring-indigo-500', dot: 'bg-indigo-500' },
+      { id: '과학', name: '과학', icon: 'fa-flask', badgeBg: 'bg-emerald-100', badgeText: 'text-emerald-700', border: 'border-emerald-200', headerBg: 'bg-emerald-50/70', ring: 'ring-emerald-500', dot: 'bg-emerald-500' },
+      { id: '국사', name: '국사', icon: 'fa-landmark', badgeBg: 'bg-stone-200', badgeText: 'text-stone-800', border: 'border-stone-300', headerBg: 'bg-stone-100/80', ring: 'ring-stone-500', dot: 'bg-stone-600' },
+      { id: '기타', name: '기타', icon: 'fa-layer-group', badgeBg: 'bg-slate-200', badgeText: 'text-slate-700', border: 'border-slate-300', headerBg: 'bg-slate-100/70', ring: 'ring-slate-500', dot: 'bg-slate-500' }
+    ];
+
+    /**
+     * ============================================================================
+     * 2. 통합 상태 관리 (State)
+     * ============================================================================
+     */
+    let state = {
+      layoutMode: 'auto', // 'auto' | 'pc' | 'mobile'
+      currentView: 'daily', // 'daily' | 'weekly' | 'monthly'
+      selectedDate: getTodayISO(),
+      selectedSubjectFilter: 'ALL',
+      tasks: [],
+      deletedIds: {},
+      profile: {
+        nickname: '나(학습자)',
+        familyCode: '',
+        cheerMessage: '오늘도 목표 100% 달성 파이팅!'
+      },
+      familyMembers: [], // [{ uid, nickname, date, percent, masteredCount, totalCount, cheerMessage, updatedAt }]
+      firebase: {
+        ready: false,
+        config: null,
+        auth: null,
+        db: null,
+        user: null, // null이면 미로그인, 객체면 로그인됨
+        isOfflineDemo: false,
+        unsubUserDoc: null,
+        unsubFamilyCol: null,
+        initialUserSynced: false
+      }
+    };
+
+    /**
+     * ============================================================================
+     * 3. 날짜 및 데이터 유틸리티 ('월.일(요일)' 포맷 준수)
+     * ============================================================================
+     */
+    function getTodayISO() {
+      return toISODateString(new Date());
+    }
+
+    function toISODateString(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseISODate(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatMonthDayWeekday(isoStr) {
+      if (!isoStr) return '';
+      const date = parseISODate(isoStr);
+      return `${date.getMonth() + 1}.${date.getDate()}(${WEEKDAYS_KO[date.getDay()]})`;
+    }
+
+    function addDays(isoStr, days) {
+      const date = parseISODate(isoStr);
+      date.setDate(date.getDate() + days);
+      return toISODateString(date);
+    }
+
+    function getWeekDates(isoStr) {
+      const date = parseISODate(isoStr);
+      const dayOfWeek = date.getDay();
+      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monday = new Date(date);
+      monday.setDate(date.getDate() + diffToMonday);
+      return Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        return toISODateString(d);
+      });
+    }
+
+    function normalizeTask(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const stagesArr = Array.isArray(raw.stages) ? raw.stages : [];
+      return {
+        id: String(raw.id || ('task-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6))),
+        date: String(raw.date || getTodayISO()),
+        subject: SUBJECTS.some(s => s.id === raw.subject) ? raw.subject : '기타',
+        title: String(raw.title || '').trim(),
+        memo: String(raw.memo || '').trim(),
+        step1: typeof raw.step1 === 'boolean' ? raw.step1 : Boolean(stagesArr[0]),
+        step2: typeof raw.step2 === 'boolean' ? raw.step2 : Boolean(stagesArr[1]),
+        step3: typeof raw.step3 === 'boolean' ? raw.step3 : Boolean(stagesArr[2]),
+        updatedAt: Number(raw.updatedAt || Date.now())
+      };
+    }
+
+    function normalizeTaskList(list) {
+      if (!Array.isArray(list)) return [];
+      return list.map(normalizeTask).filter(t => t && t.title.length > 0);
+    }
+
+    function mergeTaskDatasets(localTasks, remoteTasks, localDeleted = {}, remoteDeleted = {}) {
+      const mergedDeleted = { ...localDeleted };
+      Object.entries(remoteDeleted || {}).forEach(([id, ts]) => {
+        mergedDeleted[id] = Math.max(Number(mergedDeleted[id] || 0), Number(ts || 0));
+      });
+      const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+      Object.keys(mergedDeleted).forEach(id => {
+        if (mergedDeleted[id] < thirtyDaysAgo) delete mergedDeleted[id];
+      });
+
+      const taskMap = new Map();
+      const applyItem = (item) => {
+        const deletedAt = mergedDeleted[item.id] || 0;
+        if (deletedAt > (item.updatedAt || 0)) return;
+        if (!taskMap.has(item.id)) {
+          taskMap.set(item.id, { ...item });
+        } else {
+          const prev = taskMap.get(item.id);
+          const newer = (item.updatedAt || 0) >= (prev.updatedAt || 0) ? item : prev;
+          taskMap.set(item.id, { ...newer });
+        }
+      };
+
+      localTasks.forEach(applyItem);
+      remoteTasks.forEach(applyItem);
+
+      return { tasks: Array.from(taskMap.values()), deletedIds: mergedDeleted };
+    }
+
+    /**
+     * ============================================================================
+     * 4. Firebase 초기화, 인증(로그인/회원가입/재설정) 및 실시간 가족 동기화
+     * ============================================================================
+     */
+    function hasHardcodedFirebaseConfig() {
+      if (!DEFAULT_FIREBASE_CONFIG || typeof DEFAULT_FIREBASE_CONFIG !== 'object') return false;
+      const key = String(DEFAULT_FIREBASE_CONFIG.apiKey || '').trim();
+      const proj = String(DEFAULT_FIREBASE_CONFIG.projectId || '').trim();
+      return key.length > 10 && !key.includes('YOUR_API_KEY') && proj.length > 0 && !proj.includes('YOUR_PROJECT');
+    }
+
+    function updateFirebaseConfigUiVisibility() {
+      const isHardcoded = hasHardcodedFirebaseConfig();
+      const headerGearBtn = document.getElementById('auth-header-fb-btn');
+      const statusBar = document.getElementById('auth-fb-status-bar');
+      const profileFbBtn = document.getElementById('profile-fb-config-btn');
+      const profileBottomGrid = document.getElementById('profile-bottom-actions');
+
+      if (headerGearBtn) headerGearBtn.classList.toggle('hidden', isHardcoded);
+      if (statusBar) statusBar.classList.toggle('hidden', isHardcoded);
+      if (profileFbBtn) profileFbBtn.classList.toggle('hidden', isHardcoded);
+      if (profileBottomGrid) {
+        profileBottomGrid.classList.toggle('grid-cols-2', !isHardcoded);
+        profileBottomGrid.classList.toggle('grid-cols-1', isHardcoded);
+      }
+    }
+
+    function parseFirebaseConfigInput(rawText) {
+      const trimmed = (rawText || '').trim();
+      if (!trimmed) throw new Error('Firebase Config 값을 입력해 주세요.');
+      try {
+        const obj = JSON.parse(trimmed);
+        if (obj && obj.apiKey && obj.projectId) return obj;
+      } catch (_) {}
+
+      const braceMatch = trimmed.match(/\{[\s\S]*\}/);
+      if (braceMatch) {
+        const objStr = braceMatch[0]
+          .replace(/\/\/.*$/gm, '')
+          .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+          .replace(/'/g, '"')
+          .replace(/,\s*}/g, '}');
+        try {
+          const parsed = JSON.parse(objStr);
+          if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+        } catch (_) {}
+      }
+      throw new Error('올바른 Firebase Config 형식이 아닙니다. apiKey와 projectId가 필요합니다.');
+    }
+
+    async function initFirebaseEngine(configObj) {
+      const statusTextEl = document.getElementById('auth-fb-status-text');
+
+      if (!configObj || !configObj.apiKey || !configObj.projectId) {
+        state.firebase.ready = false;
+        statusTextEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Firebase 설정 미입력 (우측 '설정 입력/변경' 클릭)</span>`;
+        return false;
+      }
+
+      try {
+        const existingApps = getApps();
+        let app;
+        if (existingApps.length > 0) {
+          const prev = existingApps[0].options;
+          if (prev.projectId === configObj.projectId && prev.apiKey === configObj.apiKey) {
+            app = existingApps[0];
+          } else {
+            await deleteApp(existingApps[0]);
+            app = initializeApp(configObj);
+          }
+        } else {
+          app = initializeApp(configObj);
+        }
+
+        state.firebase.config = configObj;
+        state.firebase.auth = getAuth(app);
+        state.firebase.db = getFirestore(app);
+        state.firebase.ready = true;
+
+        statusTextEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-emerald-700">클라우드 연결 준비됨 (${escapeHTML(configObj.projectId)})</span>`;
+
+        // 인증 상태 변화 감시
+        onAuthStateChanged(state.firebase.auth, async (user) => {
+          if (user) {
+            state.firebase.user = user;
+            state.firebase.isOfflineDemo = false;
+
+            // 디스플레이 이름이 있으면 프로필 닉네임 반영
+            if (user.displayName && (!state.profile.nickname || state.profile.nickname === '나(학습자)')) {
+              state.profile.nickname = user.displayName;
+              saveProfileLocal();
+            }
+
+            showMainAppScreen();
+            startUserAndFamilyRealtimeSync(user);
+          } else {
+            state.firebase.user = null;
+            cleanupFirestoreListeners();
+            if (!state.firebase.isOfflineDemo) {
+              showAuthGateScreen();
+            }
+          }
+        });
+
+        return true;
+      } catch (err) {
+        console.error('Firebase 초기화 오류:', err);
+        state.firebase.ready = false;
+        statusTextEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span class="text-rose-600">Firebase 설정 오류: 확인 필요</span>`;
+        return false;
+      }
+    }
+
+    function cleanupFirestoreListeners() {
+      if (state.firebase.unsubUserDoc) {
+        state.firebase.unsubUserDoc();
+        state.firebase.unsubUserDoc = null;
+      }
+      if (state.firebase.unsubFamilyCol) {
+        state.firebase.unsubFamilyCol();
+        state.firebase.unsubFamilyCol = null;
+      }
+      state.firebase.initialUserSynced = false;
+    }
+
+    /**
+     * 로그인한 사용자의 개인 데이터(users/{uid})와 가족 달성률 보드(families/{familyCode}/members) 실시간 구독
+     */
+    function startUserAndFamilyRealtimeSync(user) {
+      cleanupFirestoreListeners();
+      const db = state.firebase.db;
+      if (!db || !user) return;
+
+      const userDocRef = doc(db, 'users', user.uid);
+      state.firebase.initialUserSynced = false;
+
+      // 1. 개인 전용 문서 실시간 구독
+      state.firebase.unsubUserDoc = onSnapshot(
+        userDocRef,
+        async (snapshot) => {
+          if (snapshot.exists()) {
+            const data = snapshot.data();
+            const remoteTasks = normalizeTaskList(data.tasks || []);
+            const remoteDeleted = data.deletedIds || {};
+
+            // 클라우드에 저장된 프로필(닉네임, 가족코드, 응원 한마디) 동기화
+            if (data.profile) {
+              if (data.profile.nickname) state.profile.nickname = data.profile.nickname;
+              if (typeof data.profile.familyCode === 'string' && data.profile.familyCode) {
+                const prevCode = state.profile.familyCode;
+                state.profile.familyCode = data.profile.familyCode;
+                if (prevCode !== state.profile.familyCode) {
+                  subscribeFamilyBoard(state.profile.familyCode);
+                }
+              }
+              if (typeof data.profile.cheerMessage === 'string') {
+                state.profile.cheerMessage = data.profile.cheerMessage;
+              }
+              saveProfileLocal();
+              updateUserHeaderUI();
+            }
+
+            if (!state.firebase.initialUserSynced) {
+              state.firebase.initialUserSynced = true;
+              const merged = mergeTaskDatasets(state.tasks, remoteTasks, state.deletedIds, remoteDeleted);
+              state.tasks = merged.tasks;
+              state.deletedIds = merged.deletedIds;
+              saveTasksLocal(true);
+              renderAll();
+              await pushUserAndFamilyToCloud();
+            } else {
+              const merged = mergeTaskDatasets([], remoteTasks, state.deletedIds, remoteDeleted);
+              const changed = JSON.stringify(merged.tasks) !== JSON.stringify(state.tasks);
+              state.tasks = merged.tasks;
+              state.deletedIds = merged.deletedIds;
+              saveTasksLocal(true);
+              if (changed) {
+                renderAll();
+                await publishFamilyTodaySummary();
+              }
+            }
+          } else {
+            // 최초 로그인 시 현재 로컬 데이터를 클라우드에 업로드
+            state.firebase.initialUserSynced = true;
+            await pushUserAndFamilyToCloud();
+          }
+        },
+        (error) => {
+          console.error('개인 Firestore 동기화 오류:', error);
+          showToast('클라우드 동기화 오류: Firestore 보안 규칙을 확인해 주세요.', 'error');
+        }
+      );
+
+      // 2. 가족 코드가 설정되어 있으면 가족 보드 실시간 구독
+      if (state.profile.familyCode) {
+        subscribeFamilyBoard(state.profile.familyCode);
+      } else {
+        state.familyMembers = [buildMyTodaySummaryObject()];
+        renderFamilyBoards();
+      }
+    }
+
+    /**
+     * 가족 구성원들의 오늘 달성률 보드 실시간 구독 (families/{familyCode}/members)
+     */
+    function subscribeFamilyBoard(familyCode) {
+      if (state.firebase.unsubFamilyCol) {
+        state.firebase.unsubFamilyCol();
+        state.firebase.unsubFamilyCol = null;
+      }
+
+      const cleanCode = (familyCode || '').trim().toLowerCase();
+      const db = state.firebase.db;
+
+      if (!db || !cleanCode) {
+        state.familyMembers = [buildMyTodaySummaryObject()];
+        renderFamilyBoards();
+        return;
+      }
+
+      const membersColRef = collection(db, 'families', cleanCode, 'members');
+      state.firebase.unsubFamilyCol = onSnapshot(
+        membersColRef,
+        (querySnapshot) => {
+          const members = [];
+          querySnapshot.forEach((docSnap) => {
+            members.push({ uid: docSnap.id, ...docSnap.data() });
+          });
+
+          // 내 항목이 아직 없으면 현재 상태로 포함
+          const myUid = state.firebase.user?.uid || 'local-me';
+          if (!members.some(m => m.uid === myUid)) {
+            members.push(buildMyTodaySummaryObject());
+          }
+
+          // 달성률 높은 순 -> 최신 업데이트 순 정렬
+          members.sort((a, b) => (b.percent || 0) - (a.percent || 0) || (b.updatedAt || 0) - (a.updatedAt || 0));
+          state.familyMembers = members;
+          renderFamilyBoards();
+        },
+        (err) => {
+          console.error('가족 보드 구독 오류:', err);
+        }
+      );
+    }
+
+    /**
+     * 오늘 날짜 기준 내 달성률 요약 객체 계산 (가족 보드 공유용)
+     */
+    function buildMyTodaySummaryObject() {
+      const todayISO = getTodayISO();
+      const todayTasks = state.tasks.filter(t => t.date === todayISO);
+      const totalCount = todayTasks.length;
+      const masteredCount = todayTasks.filter(t => t.step1 && t.step2 && t.step3).length;
+
+      let checks = 0;
+      todayTasks.forEach(t => {
+        checks += (t.step1 ? 1 : 0) + (t.step2 ? 1 : 0) + (t.step3 ? 1 : 0);
+      });
+      const percent = totalCount > 0 ? Math.round((checks / (totalCount * 3)) * 100) : 0;
+
+      return {
+        uid: state.firebase.user?.uid || 'local-me',
+        nickname: state.profile.nickname || '나(학습자)',
+        date: todayISO,
+        percent,
+        masteredCount,
+        totalCount,
+        cheerMessage: state.profile.cheerMessage || '',
+        updatedAt: Date.now()
+      };
+    }
+
+    async function publishFamilyTodaySummary() {
+      const summary = buildMyTodaySummaryObject();
+
+      // 오프라인 또는 가족 코드 미설정 시 로컬 보드만 업데이트
+      if (!state.firebase.db || !state.firebase.user || !state.profile.familyCode) {
+        state.familyMembers = [summary];
+        renderFamilyBoards();
+        return;
+      }
+
+      const cleanCode = state.profile.familyCode.trim().toLowerCase();
+      try {
+        const memberDocRef = doc(state.firebase.db, 'families', cleanCode, 'members', state.firebase.user.uid);
+        await setDoc(memberDocRef, summary, { merge: true });
+      } catch (err) {
+        console.error('가족 보드 달성률 업데이트 실패:', err);
+      }
+    }
+
+    async function pushUserAndFamilyToCloud() {
+      if (!state.firebase.db || !state.firebase.user) {
+        await publishFamilyTodaySummary();
+        return;
+      }
+
+      try {
+        const userDocRef = doc(state.firebase.db, 'users', state.firebase.user.uid);
+        await setDoc(userDocRef, {
+          tasks: state.tasks,
+          deletedIds: state.deletedIds,
+          profile: state.profile,
+          updatedAt: Date.now()
+        });
+        await publishFamilyTodaySummary();
+      } catch (err) {
+        console.error('클라우드 저장 오류:', err);
+        showToast('클라우드 저장 중 오류가 발생했습니다.', 'error');
+      }
+    }
+
+    async function saveData(triggerPulse = true) {
+      saveTasksLocal(triggerPulse);
+      await pushUserAndFamilyToCloud();
+    }
+
+    function saveTasksLocal(triggerPulse = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tasks));
+        localStorage.setItem(DELETED_KEY, JSON.stringify(state.deletedIds));
+        if (triggerPulse) pulseSyncIndicator();
+      } catch (_) {}
+    }
+
+    function saveProfileLocal() {
+      try {
+        localStorage.setItem(PROFILE_PREF_KEY, JSON.stringify(state.profile));
+      } catch (_) {}
+    }
+
+    function loadLocalState() {
+      try {
+        const profRaw = localStorage.getItem(PROFILE_PREF_KEY);
+        if (profRaw) {
+          state.profile = { ...state.profile, ...JSON.parse(profRaw) };
+        }
+        const delRaw = localStorage.getItem(DELETED_KEY);
+        if (delRaw) state.deletedIds = JSON.parse(delRaw) || {};
+
+        const tasksRaw = localStorage.getItem(STORAGE_KEY);
+        if (tasksRaw) {
+          const parsed = JSON.parse(tasksRaw);
+          if (Array.isArray(parsed)) {
+            state.tasks = normalizeTaskList(parsed);
+            return true;
+          }
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    /**
+     * ============================================================================
+     * 5. 인증 화면 UI 핸들러 (로그인 / 회원가입 / 비밀번호 재설정 / 오프라인 모드)
+     * ============================================================================
+     */
+    function switchAuthTab(tab) {
+      ['login', 'signup', 'reset'].forEach(t => {
+        const btn = document.getElementById(`auth-tab-${t}`);
+        const form = document.getElementById(`form-${t}`);
+        if (t === tab) {
+          btn.classList.add('bg-white', 'text-indigo-600', 'shadow-2xs');
+          btn.classList.remove('text-slate-500');
+          form.classList.remove('hidden');
+        } else {
+          btn.classList.remove('bg-white', 'text-indigo-600', 'shadow-2xs');
+          btn.classList.add('text-slate-500');
+          form.classList.add('hidden');
+        }
+      });
+    }
+
+    async function handleAuthLogin(e) {
+      e.preventDefault();
+      if (!state.firebase.ready) {
+        showToast('먼저 우측 상단 톱니바퀴를 눌러 Firebase 설정을 입력해 주세요.', 'error');
+        openFbConfigModal();
+        return;
+      }
+
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const btn = document.getElementById('btn-submit-login');
+
+      try {
+        btn.disabled = true;
+        btn.textContent = '로그인 중...';
+        await signInWithEmailAndPassword(state.firebase.auth, email, password);
+        showToast('환영합니다! 클라우드와 실시간 동기화됩니다.', 'success');
+      } catch (err) {
+        showToast(mapAuthError(err), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '로그인하고 플래너 열기';
+      }
+    }
+
+    async function handleAuthSignup(e) {
+      e.preventDefault();
+      if (!state.firebase.ready) {
+        showToast('먼저 우측 상단 톱니바퀴를 눌러 Firebase 설정을 입력해 주세요.', 'error');
+        openFbConfigModal();
+        return;
+      }
+
+      const nickname = document.getElementById('signup-nickname').value.trim();
+      const familyCode = document.getElementById('signup-family-code').value.trim().toLowerCase();
+      const email = document.getElementById('signup-email').value.trim();
+      const password = document.getElementById('signup-password').value;
+      const btn = document.getElementById('btn-submit-signup');
+
+      if (!nickname || !familyCode) {
+        showToast('닉네임과 가족 코드를 모두 입력해 주세요.', 'error');
+        return;
+      }
+
+      try {
+        btn.disabled = true;
+        btn.textContent = '계정 생성 중...';
+
+        // 프로필 먼저 로컬에 반영 (onAuthStateChanged 직후 바로 업로드되도록)
+        state.profile.nickname = nickname;
+        state.profile.familyCode = familyCode;
+        saveProfileLocal();
+
+        const cred = await createUserWithEmailAndPassword(state.firebase.auth, email, password);
+        await updateProfile(cred.user, { displayName: nickname });
+        showToast(`🎉 ${nickname}님, 가족 계정 가입이 완료되었습니다!`, 'success');
+      } catch (err) {
+        showToast(mapAuthError(err), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '가족 계정 만들기 및 시작하기';
+      }
+    }
+
+    async function handleAuthReset(e) {
+      e.preventDefault();
+      if (!state.firebase.ready) {
+        openFbConfigModal();
+        return;
+      }
+      const email = document.getElementById('reset-email').value.trim();
+      try {
+        await sendPasswordResetEmail(state.firebase.auth, email);
+        showToast('비밀번호 재설정 메일을 발송했습니다. 메일함을 확인해 주세요.', 'success');
+        switchAuthTab('login');
+      } catch (err) {
+        showToast(mapAuthError(err), 'error');
+      }
+    }
+
+    function mapAuthError(err) {
+      const code = err?.code || '';
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+        return '이메일 또는 비밀번호가 올바르지 않습니다.';
+      }
+      if (code === 'auth/email-already-in-use') {
+        return '이미 가입된 이메일 주소입니다. 로그인 탭에서 로그인해 주세요.';
+      }
+      if (code === 'auth/weak-password') {
+        return '비밀번호는 6자 이상으로 설정해 주세요.';
+      }
+      if (code === 'auth/operation-not-allowed') {
+        return 'Firebase 콘솔에서 [이메일/비밀번호] 로그인을 사용 설정해 주세요.';
+      }
+      return err?.message || '인증 오류가 발생했습니다.';
+    }
+
+    function enterOfflineDemoMode() {
+      state.firebase.isOfflineDemo = true;
+      state.firebase.user = null;
+      showMainAppScreen();
+      state.familyMembers = [buildMyTodaySummaryObject()];
+      renderFamilyBoards();
+      showToast('오프라인 로컬 모드로 진입했습니다. 언제든 상단에서 로그인할 수 있습니다.');
+    }
+
+    async function handleLogout() {
+      closeProfileModal();
+      if (state.firebase.auth && state.firebase.user) {
+        await signOut(state.firebase.auth);
+        showToast('로그아웃되었습니다.');
+      } else {
+        state.firebase.isOfflineDemo = false;
+        showAuthGateScreen();
+      }
+    }
+
+    function showAuthGateScreen() {
+      document.getElementById('auth-screen').classList.remove('hidden');
+      document.getElementById('app-root').classList.add('hidden');
+    }
+
+    function showMainAppScreen() {
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-root').classList.remove('hidden');
+      updateUserHeaderUI();
+      applyLayoutVisibility();
+      renderAll();
+    }
+
+    function updateUserHeaderUI() {
+      const isLoggedIn = Boolean(state.firebase.user);
+      const nick = state.profile.nickname || '나(학습자)';
+      const fCode = state.profile.familyCode;
+
+      document.getElementById('pc-header-nickname').textContent = `${nick} · 설정`;
+      document.getElementById('pc-user-subtitle').textContent = isLoggedIn
+        ? `${nick}님 (${state.firebase.user.email}) · 가족 코드: ${fCode || '미설정'}`
+        : `오프라인 로컬 모드 (${nick}) · 로그인 시 가족 실시간 동기화`;
+
+      document.getElementById('pc-sync-text').textContent = isLoggedIn ? '클라우드 실시간 연동' : '오프라인 로컬 모드';
+      document.getElementById('mob-header-title').textContent = `${nick}의 플래너`;
+      document.getElementById('mob-sync-text').textContent = isLoggedIn ? '실시간연동' : '오프라인';
+
+      const pillText = fCode ? `가족: ${fCode}` : '가족코드 미설정';
+      document.getElementById('pc-family-code-pill').textContent = pillText;
+      document.getElementById('mob-family-code-pill').textContent = pillText;
+
+      document.getElementById('btn-logout').innerHTML = isLoggedIn
+        ? `<i class="fa-solid fa-right-from-bracket text-rose-400"></i><span>로그아웃</span>`
+        : `<i class="fa-solid fa-right-to-bracket text-emerald-400"></i><span>로그인 화면으로</span>`;
+    }
+
+    /**
+     * ============================================================================
+     * 6. 가족 오늘 달성률 보드 렌더링 (PC & 모바일)
+     * ============================================================================
+     */
+    function renderFamilyBoards() {
+      const todayISO = getTodayISO();
+      const todayFormatted = formatMonthDayWeekday(todayISO);
+      document.getElementById('pc-family-today-label').textContent = `(${todayFormatted})`;
+
+      const myUid = state.firebase.user?.uid || 'local-me';
+      const members = state.familyMembers.length > 0 ? state.familyMembers : [buildMyTodaySummaryObject()];
+
+      // PC 가족 보드 그리드
+      document.getElementById('pc-family-members-grid').innerHTML = members.map(m => {
+        const isMe = m.uid === myUid;
+        const isTodayData = m.date === todayISO;
+        const percent = isTodayData ? (m.percent || 0) : 0;
+        const mastered = isTodayData ? (m.masteredCount || 0) : 0;
+        const total = isTodayData ? (m.totalCount || 0) : 0;
+        const isPerfect = total > 0 && percent === 100;
+
+        return `
+          <div class="p-3.5 rounded-2xl border ${isMe ? 'bg-indigo-50/40 border-indigo-200' : 'bg-slate-50/80 border-slate-200/80'} flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-xl ${isPerfect ? 'bg-amber-400 text-white' : isMe ? 'bg-indigo-600 text-white' : 'bg-slate-700 text-white'} flex items-center justify-center font-extrabold text-xs shrink-0">
+                  ${isPerfect ? '<i class="fa-solid fa-crown"></i>' : escapeHTML((m.nickname || '가').slice(0, 1))}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1">
+                    <span class="text-sm font-extrabold text-slate-900 truncate">${escapeHTML(m.nickname || '가족')}</span>
+                    ${isMe ? '<span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700">나</span>' : ''}
+                  </div>
+                  <p class="text-[11px] text-slate-500 truncate">${escapeHTML(m.cheerMessage || '오늘도 열공!')}</p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-base font-extrabold ${isPerfect ? 'text-emerald-600' : 'text-indigo-600'}">${percent}%</span>
+                <div class="text-[10px] font-bold text-slate-400">3차 ${mastered}/${total}</div>
+              </div>
+            </div>
+
+            <div class="w-full bg-slate-200/80 rounded-full h-2 overflow-hidden">
+              <div class="h-2 rounded-full transition-all duration-500 ${isPerfect ? 'bg-emerald-500' : 'bg-indigo-600'}" style="width: ${percent}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 모바일 가족 보드 가로 스와이프 카드
+      document.getElementById('mob-family-members-list').innerHTML = members.map(m => {
+        const isMe = m.uid === myUid;
+        const isTodayData = m.date === todayISO;
+        const percent = isTodayData ? (m.percent || 0) : 0;
+        const mastered = isTodayData ? (m.masteredCount || 0) : 0;
+        const total = isTodayData ? (m.totalCount || 0) : 0;
+        const isPerfect = total > 0 && percent === 100;
+
+        return `
+          <div class="min-w-[175px] max-w-[200px] shrink-0 p-3 rounded-2xl border ${isMe ? 'bg-indigo-50/50 border-indigo-200' : 'bg-slate-50 border-slate-200'} space-y-2">
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-6 h-6 rounded-lg ${isPerfect ? 'bg-amber-400 text-white' : isMe ? 'bg-indigo-600 text-white' : 'bg-slate-700 text-white'} flex items-center justify-center text-[11px] font-extrabold shrink-0">
+                  ${isPerfect ? '<i class="fa-solid fa-crown"></i>' : escapeHTML((m.nickname || '가').slice(0, 1))}
+                </span>
+                <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHTML(m.nickname || '가족')}</span>
+              </div>
+              <span class="text-xs font-extrabold ${isPerfect ? 'text-emerald-600' : 'text-indigo-600'}">${percent}%</span>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+              <div class="h-1.5 rounded-full transition-all duration-500 ${isPerfect ? 'bg-emerald-500' : 'bg-indigo-600'}" style="width: ${percent}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-500 font-semibold">
+              <span class="truncate max-w-[115px]">${escapeHTML(m.cheerMessage || '열공 중!')}</span>
+              <span class="shrink-0 font-bold">3차 ${mastered}/${total}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * ============================================================================
+     * 7. 프로필, 응원 한마디, Firebase 설정 모달 핸들러
+     * ============================================================================
+     */
+    function openProfileModal() {
+      toggleResetConfirm(false);
+      document.getElementById('profile-email-display').textContent = state.firebase.user
+        ? `로그인 계정: ${state.firebase.user.email}`
+        : '오프라인 체험 모드 (로그인 시 가족과 실시간 연동)';
+      document.getElementById('profile-nickname-input').value = state.profile.nickname || '';
+      document.getElementById('profile-family-code-input').value = state.profile.familyCode || '';
+      document.getElementById('profile-cheer-input').value = state.profile.cheerMessage || '';
+      document.getElementById('profile-task-count').textContent = `총 ${state.tasks.length}개 항목`;
+      document.getElementById('profile-modal').classList.remove('hidden');
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profile-modal').classList.add('hidden');
+    }
+
+    async function handleSaveProfile(e) {
+      e.preventDefault();
+      const newNick = document.getElementById('profile-nickname-input').value.trim();
+      const newFamilyCode = document.getElementById('profile-family-code-input').value.trim().toLowerCase();
+      const newCheer = document.getElementById('profile-cheer-input').value.trim();
+
+      if (!newNick) return;
+
+      const prevFamilyCode = state.profile.familyCode;
+      state.profile.nickname = newNick;
+      state.profile.familyCode = newFamilyCode;
+      state.profile.cheerMessage = newCheer;
+
+      saveProfileLocal();
+      updateUserHeaderUI();
+      closeProfileModal();
+
+      if (state.firebase.user) {
+        try {
+          await updateProfile(state.firebase.user, { displayName: newNick });
+        } catch (_) {}
+      }
+
+      await pushUserAndFamilyToCloud();
+      if (newFamilyCode && newFamilyCode !== prevFamilyCode) {
+        subscribeFamilyBoard(newFamilyCode);
+      } else {
+        renderFamilyBoards();
+      }
+      showToast('프로필 및 가족 공유 설정이 저장되었습니다.', 'success');
+    }
+
+    function openCheerModal() {
+      document.getElementById('quick-cheer-input').value = state.profile.cheerMessage || '';
+      document.getElementById('cheer-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('quick-cheer-input').focus(), 50);
+    }
+
+    function closeCheerModal() {
+      document.getElementById('cheer-modal').classList.add('hidden');
+    }
+
+    async function handleQuickCheerSave(e) {
+      e.preventDefault();
+      state.profile.cheerMessage = document.getElementById('quick-cheer-input').value.trim();
+      saveProfileLocal();
+      closeCheerModal();
+      await pushUserAndFamilyToCloud();
+      renderFamilyBoards();
+      showToast('가족 보드에 응원 한마디가 업데이트되었습니다!', 'success');
+    }
+
+    function openFbConfigModal() {
+      const saved = localStorage.getItem(FB_CONFIG_PREF_KEY);
+      if (saved) {
+        document.getElementById('fb-config-textarea').value = saved;
+      } else if (DEFAULT_FIREBASE_CONFIG) {
+        document.getElementById('fb-config-textarea').value = JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
+      }
+      document.getElementById('fb-config-modal').classList.remove('hidden');
+    }
+
+    function closeFbConfigModal() {
+      document.getElementById('fb-config-modal').classList.add('hidden');
+    }
+
+    function copyFamilyRules() {
+      const rules = document.getElementById('family-rules-snippet').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = rules;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('가족 공유용 Firestore 보안 규칙이 복사되었습니다.', 'success');
+    }
+
+    async function saveFbConfigFromModal() {
+      const raw = document.getElementById('fb-config-textarea').value;
+      try {
+        const parsed = parseFirebaseConfigInput(raw);
+        localStorage.setItem(FB_CONFIG_PREF_KEY, JSON.stringify(parsed, null, 2));
+        const ok = await initFirebaseEngine(parsed);
+        if (ok) {
+          closeFbConfigModal();
+          showToast('Firebase 프로젝트가 연결되었습니다! 로그인해 주세요.', 'success');
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function clearSavedFbConfig() {
+      localStorage.removeItem(FB_CONFIG_PREF_KEY);
+      document.getElementById('fb-config-textarea').value = '';
+      showToast('저장된 Firebase 설정이 초기화되었습니다.');
+    }
+
+    /**
+     * ============================================================================
+     * 8. 레이아웃 전환, 뷰 전환, 학습 항목 CRUD & 1·2·3차 회독 체크
+     * ============================================================================
+     */
+    function isEffectiveMobileView() {
+      if (state.layoutMode === 'mobile') return true;
+      if (state.layoutMode === 'pc') return false;
+      return window.innerWidth < 768;
+    }
+
+    function setLayoutMode(mode) {
+      state.layoutMode = mode;
+      try { localStorage.setItem(LAYOUT_PREF_KEY, mode); } catch (_) {}
+      applyLayoutVisibility();
+      renderAll();
+    }
+
+    function applyLayoutVisibility() {
+      const useMobile = isEffectiveMobileView();
+      document.getElementById('pc-header').classList.toggle('hidden', useMobile);
+      document.getElementById('pc-main-container').classList.toggle('hidden', useMobile);
+      document.getElementById('mobile-shell').classList.toggle('hidden', !useMobile);
+
+      document.querySelectorAll('.layout-mode-btn').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-indigo-600', 'shadow-2xs');
+        btn.classList.add('text-slate-600', 'hover:text-slate-900');
+      });
+      const activeBtn = document.getElementById(`btn-layout-${state.layoutMode}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-600', 'hover:text-slate-900');
+        activeBtn.classList.add('bg-white', 'text-indigo-600', 'shadow-2xs');
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      if (state.layoutMode === 'auto' && !document.getElementById('app-root').classList.contains('hidden')) {
+        applyLayoutVisibility();
+        renderAll();
+      }
+    });
+
+    function switchView(viewName) {
+      state.currentView = viewName;
+
+      document.querySelectorAll('.pc-view-tab').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-indigo-600', 'shadow-2xs');
+        btn.classList.add('text-slate-600', 'hover:text-slate-900');
+      });
+      const pcTab = document.getElementById(`pc-tab-${viewName}`);
+      if (pcTab) {
+        pcTab.classList.remove('text-slate-600', 'hover:text-slate-900');
+        pcTab.classList.add('bg-white', 'text-indigo-600', 'shadow-2xs');
+      }
+
+      document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+        btn.classList.remove('text-indigo-600', 'font-extrabold');
+        btn.classList.add('text-slate-400', 'font-bold');
+      });
+      const mobNav = document.getElementById(`mob-nav-${viewName}`);
+      if (mobNav) {
+        mobNav.classList.remove('text-slate-400', 'font-bold');
+        mobNav.classList.add('text-indigo-600', 'font-extrabold');
+      }
+
+      ['daily', 'weekly', 'monthly'].forEach(v => {
+        document.getElementById(`pc-view-${v}`).classList.toggle('hidden', v !== viewName);
+        document.getElementById(`mob-view-${v}`).classList.toggle('hidden', v !== viewName);
+      });
+
+      renderAll();
+    }
+
+    function navigateDate(delta) {
+      if (state.currentView === 'daily') state.selectedDate = addDays(state.selectedDate, delta);
+      else if (state.currentView === 'weekly') state.selectedDate = addDays(state.selectedDate, delta * 7);
+      else if (state.currentView === 'monthly') {
+        const d = parseISODate(state.selectedDate);
+        d.setMonth(d.getMonth() + delta);
+        state.selectedDate = toISODateString(d);
+      }
+      renderAll();
+    }
+
+    function selectSpecificDate(isoDate) {
+      state.selectedDate = isoDate;
+      renderAll();
+    }
+
+    function jumpToDailyView(isoDate) {
+      state.selectedDate = isoDate;
+      switchView('daily');
+    }
+
+    function goToToday() {
+      state.selectedDate = getTodayISO();
+      renderAll();
+      showToast(`오늘 ${formatMonthDayWeekday(state.selectedDate)}로 이동했습니다.`);
+    }
+
+    function onDatePickerChange(val) {
+      if (val) {
+        state.selectedDate = val;
+        renderAll();
+      }
+    }
+
+    function setSubjectFilter(subjectId) {
+      state.selectedSubjectFilter = subjectId;
+      if (subjectId !== 'ALL') {
+        document.getElementById('pc-quick-subject').value = subjectId;
+        document.getElementById('mob-quick-subject').value = subjectId;
+      }
+      renderFilterBars();
+      renderAll();
+    }
+
+    async function toggleTaskStep(taskId, stepNum) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const key = `step${stepNum}`;
+      task[key] = !task[key];
+      task.updatedAt = Date.now();
+
+      renderAll();
+      await saveData();
+
+      if (task.step1 && task.step2 && task.step3) {
+        showToast(`🎉 [${task.subject}] 3차 회독까지 모두 완료했습니다!`, 'success');
+      }
+    }
+
+    async function handleQuickAdd(e, source) {
+      e.preventDefault();
+      const subject = document.getElementById(`${source}-quick-subject`).value;
+      const titleEl = document.getElementById(`${source}-quick-title`);
+      const memoEl = document.getElementById(`${source}-quick-memo`);
+      const title = titleEl.value.trim();
+      if (!title) return;
+
+      state.tasks.push({
+        id: 'task-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+        date: state.selectedDate,
+        subject,
+        title,
+        memo: memoEl ? memoEl.value.trim() : '',
+        step1: false,
+        step2: false,
+        step3: false,
+        updatedAt: Date.now()
+      });
+
+      titleEl.value = '';
+      if (memoEl) memoEl.value = '';
+      renderAll();
+      await saveData();
+      showToast(`[${subject}] 학습 계획이 추가되었습니다.`, 'success');
+    }
+
+    async function deleteTask(taskId) {
+      state.tasks = state.tasks.filter(t => t.id !== taskId);
+      state.deletedIds[taskId] = Date.now();
+      renderAll();
+      await saveData();
+      showToast('학습 계획이 삭제되었습니다.');
+    }
+
+    function openTaskModal(taskId = null, presetDate = null, presetSubject = null) {
+      const modal = document.getElementById('task-modal');
+      document.getElementById('task-form').reset();
+      const dateInput = document.getElementById('modal-date');
+
+      if (taskId) {
+        const task = state.tasks.find(t => t.id === taskId);
+        if (!task) return;
+        document.getElementById('modal-title').textContent = '학습 계획 수정';
+        document.getElementById('edit-task-id').value = task.id;
+        dateInput.value = task.date;
+        selectModalSubjectPill(task.subject);
+        document.getElementById('modal-task-title').value = task.title;
+        document.getElementById('modal-task-memo').value = task.memo || '';
+        document.getElementById('modal-stage-1').checked = !!task.step1;
+        document.getElementById('modal-stage-2').checked = !!task.step2;
+        document.getElementById('modal-stage-3').checked = !!task.step3;
+      } else {
+        document.getElementById('modal-title').textContent = '새 학습 계획 등록';
+        document.getElementById('edit-task-id').value = '';
+        dateInput.value = presetDate || state.selectedDate;
+        const defaultSubj = presetSubject || (state.selectedSubjectFilter !== 'ALL' ? state.selectedSubjectFilter : '국어');
+        selectModalSubjectPill(defaultSubj);
+      }
+
+      updateModalFormattedDate();
+      dateInput.oninput = updateModalFormattedDate;
+      modal.classList.remove('hidden');
+    }
+
+    function selectModalSubjectPill(subjectId) {
+      document.getElementById('modal-subject').value = subjectId;
+      document.getElementById('modal-subject-pills').innerHTML = SUBJECTS.map(s => {
+        const isSelected = s.id === subjectId;
+        return `
+          <button type="button" onclick="selectModalSubjectPill('${s.id}')"
+            class="h-11 rounded-2xl border-2 text-xs font-extrabold flex items-center justify-center gap-1.5 touch-scale ${
+              isSelected ? `${s.badgeBg} ${s.badgeText} ${s.border} ring-2 ${s.ring}` : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+            }">
+            <span class="w-2 h-2 rounded-full ${s.dot}"></span><span>${s.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function updateModalFormattedDate() {
+      const val = document.getElementById('modal-date').value;
+      document.getElementById('modal-date-formatted').textContent = val ? formatMonthDayWeekday(val) : '';
+    }
+
+    function closeTaskModal() {
+      document.getElementById('task-modal').classList.add('hidden');
+    }
+
+    async function handleSaveTask(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-task-id').value;
+      const date = document.getElementById('modal-date').value;
+      const subject = document.getElementById('modal-subject').value;
+      const title = document.getElementById('modal-task-title').value.trim();
+      const memo = document.getElementById('modal-task-memo').value.trim();
+      const step1 = document.getElementById('modal-stage-1').checked;
+      const step2 = document.getElementById('modal-stage-2').checked;
+      const step3 = document.getElementById('modal-stage-3').checked;
+
+      if (!date || !title) return;
+
+      if (editId) {
+        const idx = state.tasks.findIndex(t => t.id === editId);
+        if (idx !== -1) {
+          state.tasks[idx] = { ...state.tasks[idx], date, subject, title, memo, step1, step2, step3, updatedAt: Date.now() };
+          showToast('학습 계획이 수정되었습니다.', 'success');
+        }
+      } else {
+        state.tasks.push({
+          id: 'task-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+          date, subject, title, memo, step1, step2, step3, updatedAt: Date.now()
+        });
+        showToast(`[${formatMonthDayWeekday(date)}] ${subject} 계획 추가 완료!`, 'success');
+      }
+
+      closeTaskModal();
+      renderAll();
+      await saveData();
+    }
+
+    /**
+     * ============================================================================
+     * 9. JSON 백업 / 복원 / 초기화 / 샘플 데이터
+     * ============================================================================
+     */
+    function exportDataJSON() {
+      const blob = new Blob([JSON.stringify(state.tasks, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `study_planner_${state.profile.nickname || 'backup'}_${getTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('JSON 백업 파일이 다운로드되었습니다.', 'success');
+    }
+
+    function importDataJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const list = Array.isArray(parsed) ? parsed : parsed.tasks;
+          if (Array.isArray(list)) {
+            state.tasks = normalizeTaskList(list);
+            renderAll();
+            await saveData();
+            document.getElementById('profile-task-count').textContent = `총 ${state.tasks.length}개 항목`;
+            showToast(`총 ${state.tasks.length}개의 학습 계획을 불러왔습니다!`, 'success');
+          } else {
+            showToast('올바른 형식의 백업 파일이 아닙니다.', 'error');
+          }
+        } catch (_) {
+          showToast('파일을 읽는 중 오류가 발생했습니다.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function toggleResetConfirm(show) {
+      document.getElementById('reset-confirm-box').classList.toggle('hidden', !show);
+      document.getElementById('btn-show-reset').classList.toggle('hidden', show);
+    }
+
+    async function clearAllData() {
+      const now = Date.now();
+      state.tasks.forEach(t => { state.deletedIds[t.id] = now; });
+      state.tasks = [];
+      renderAll();
+      await saveData();
+      document.getElementById('profile-task-count').textContent = '총 0개 항목';
+      toggleResetConfirm(false);
+      showToast('모든 학습 데이터가 초기화되었습니다.');
+    }
+
+    async function loadSampleData(forceAppend = false) {
+      const today = getTodayISO();
+      const tomorrow = addDays(today, 1);
+      const dayAfter = addDays(today, 2);
+      const yesterday = addDays(today, -1);
+
+      const sampleTasks = normalizeTaskList([
+        { id: 'smp-' + Date.now() + '-1', date: today, subject: '국어', title: '비문학 독서 지문 3개 정독 및 핵심 문단 구조 정리', memo: '기출문제집 p.34~41', step1: true, step2: true, step3: false },
+        { id: 'smp-' + Date.now() + '-2', date: today, subject: '영어', title: '수능 필수 영단어 Day 15 암기 및 빈칸 추론 5문제', memo: '오답 선지 근거 밑줄', step1: true, step2: false, step3: false },
+        { id: 'smp-' + Date.now() + '-3', date: today, subject: '수학', title: '미분계수와 도함수 기본 개념 복습 및 대표문제 풀이', memo: '쎈 수학 B단계 25문제', step1: true, step2: true, step3: true },
+        { id: 'smp-' + Date.now() + '-4', date: today, subject: '과학', title: '화학 결합(이온·공유 결합) 핵심 개념 백지 복습', memo: '노트 정리 1회', step1: false, step2: false, step3: false },
+        { id: 'smp-' + Date.now() + '-5', date: today, subject: '국사', title: '조선 후기 실학의 발달과 서민 문화 흐름 연표 암기', memo: '키워드 10개 인출', step1: true, step2: false, step3: false },
+        { id: 'smp-' + Date.now() + '-6', date: today, subject: '사회', title: '헌법의 기본 원리와 기본권 보장 사례 기출 선지 OX', memo: '프린트물 2장', step1: false, step2: false, step3: false },
+        { id: 'smp-' + Date.now() + '-7', date: today, subject: '기타', title: '오답 노트 피드백 및 내일 학습 시간표 점검', memo: '취침 전 20분', step1: false, step2: false, step3: false },
+        { id: 'smp-' + Date.now() + '-8', date: yesterday, subject: '수학', title: '함수의 극한과 연속 심화 문항 10제 풀이', memo: '2차 복습 완료', step1: true, step2: true, step3: false },
+        { id: 'smp-' + Date.now() + '-9', date: tomorrow, subject: '영어', title: '듣기 평가 모의고사 1회 실전 연습 및 딕테이션', memo: '아침 8시 집중', step1: false, step2: false, step3: false },
+        { id: 'smp-' + Date.now() + '-10', date: dayAfter, subject: '국사', title: '근현대사 개항기 주요 조약 비교표 정리', memo: '강화도 조약~을사늑약', step1: false, step2: false, step3: false }
+      ]);
+
+      if (forceAppend) {
+        state.tasks = [...state.tasks, ...sampleTasks];
+        renderAll();
+        await saveData();
+        document.getElementById('profile-task-count').textContent = `총 ${state.tasks.length}개 항목`;
+        showToast('오늘 기준 샘플 학습 계획이 추가되었습니다!', 'success');
+      } else {
+        state.tasks = sampleTasks;
+        saveTasksLocal(false);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 10. PC & 모바일 일간/주간/월간 뷰 렌더링
+     * ============================================================================
+     */
+    function initSubjectSelectors() {
+      const optionsHTML = SUBJECTS.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      document.getElementById('pc-quick-subject').innerHTML = optionsHTML;
+      document.getElementById('mob-quick-subject').innerHTML = optionsHTML;
+    }
+
+    function renderFilterBars() {
+      const allActive = state.selectedSubjectFilter === 'ALL';
+
+      let pcHTML = `<button onclick="setSubjectFilter('ALL')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 transition-all border ${
+        allActive ? 'bg-slate-900 text-white border-slate-900 shadow-2xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+      }">전체 과목</button>`;
+      SUBJECTS.forEach(s => {
+        const active = state.selectedSubjectFilter === s.id;
+        pcHTML += `<button onclick="setSubjectFilter('${s.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold shrink-0 transition-all border flex items-center gap-1.5 ${
+          active ? `${s.badgeBg} ${s.badgeText} ${s.border} ring-2 ${s.ring}` : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+        }"><span class="w-2 h-2 rounded-full ${s.dot}"></span><span>${s.name}</span></button>`;
+      });
+      document.getElementById('pc-subject-filter-bar').innerHTML = pcHTML;
+
+      let mobHTML = `<button onclick="setSubjectFilter('ALL')" class="min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-extrabold shrink-0 border touch-scale ${
+        allActive ? 'bg-slate-900 text-white border-slate-900 shadow-2xs' : 'bg-white text-slate-600 border-slate-200'
+      }">전체</button>`;
+      SUBJECTS.forEach(s => {
+        const active = state.selectedSubjectFilter === s.id;
+        mobHTML += `<button onclick="setSubjectFilter('${s.id}')" class="min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-extrabold shrink-0 border flex items-center gap-1.5 touch-scale ${
+          active ? `${s.badgeBg} ${s.badgeText} ${s.border} ring-2 ${s.ring}` : 'bg-white text-slate-600 border-slate-200'
+        }"><span class="w-2 h-2 rounded-full ${s.dot}"></span><span>${s.name}</span></button>`;
+      });
+      document.getElementById('mob-subject-filter-bar').innerHTML = mobHTML;
+    }
+
+    function getFilteredTasks(tasks) {
+      return state.selectedSubjectFilter === 'ALL' ? tasks : tasks.filter(t => t.subject === state.selectedSubjectFilter);
+    }
+
+    function sortTasksBySubject(tasks) {
+      return [...tasks].sort((a, b) => SUBJECTS.findIndex(s => s.id === a.subject) - SUBJECTS.findIndex(s => s.id === b.subject));
+    }
+
+    function updatePeriodLabels() {
+      let text = '';
+      if (state.currentView === 'daily') text = formatMonthDayWeekday(state.selectedDate);
+      else if (state.currentView === 'weekly') {
+        const week = getWeekDates(state.selectedDate);
+        text = `${formatMonthDayWeekday(week[0])} ~ ${formatMonthDayWeekday(week[6])}`;
+      } else if (state.currentView === 'monthly') {
+        const d = parseISODate(state.selectedDate);
+        text = `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
+      }
+      document.getElementById('pc-period-label').textContent = text;
+      document.getElementById('mob-period-label').textContent = text;
+      document.getElementById('pc-date-picker').value = state.selectedDate;
+      document.getElementById('mob-date-picker').value = state.selectedDate;
+    }
+
+    function renderAll() {
+      updatePeriodLabels();
+      if (isEffectiveMobileView()) {
+        if (state.currentView === 'daily') renderMobileDailyView();
+        else if (state.currentView === 'weekly') renderMobileWeeklyView();
+        else if (state.currentView === 'monthly') renderMobileMonthlyView();
+      } else {
+        if (state.currentView === 'daily') renderPcDailyView();
+        else if (state.currentView === 'weekly') renderPcWeeklyView();
+        else if (state.currentView === 'monthly') renderPcMonthlyView();
+      }
+    }
+
+    function renderPcDailyView() {
+      const dateStr = state.selectedDate;
+      const isToday = dateStr === getTodayISO();
+      document.getElementById('pc-daily-badge').textContent = isToday ? 'TODAY · 오늘' : 'DAILY · 일간';
+      document.getElementById('pc-daily-raw-date').textContent = dateStr;
+      document.getElementById('pc-daily-title').textContent = `${formatMonthDayWeekday(dateStr)} 오늘의 공부 계획`;
+
+      const dayTasks = getFilteredTasks(state.tasks.filter(t => t.date === dateStr));
+      const total = dayTasks.length;
+      const s1 = dayTasks.filter(t => t.step1).length;
+      const s3 = dayTasks.filter(t => t.step1 && t.step2 && t.step3).length;
+      let checks = 0;
+      dayTasks.forEach(t => { checks += (t.step1 ? 1 : 0) + (t.step2 ? 1 : 0) + (t.step3 ? 1 : 0); });
+      const percent = total > 0 ? Math.round((checks / (total * 3)) * 100) : 0;
+
+      document.getElementById('pc-stat-total').textContent = total;
+      document.getElementById('pc-stat-s1').textContent = s1;
+      document.getElementById('pc-stat-s3').textContent = s3;
+      document.getElementById('pc-stat-percent').textContent = `${percent}%`;
+      document.getElementById('pc-stat-bar').style.width = `${percent}%`;
+
+      const subjectsToRender = state.selectedSubjectFilter === 'ALL' ? SUBJECTS : SUBJECTS.filter(s => s.id === state.selectedSubjectFilter);
+      document.getElementById('pc-daily-subjects-grid').innerHTML = subjectsToRender.map(subj => {
+        const subjTasks = dayTasks.filter(t => t.subject === subj.id);
+        const masteredCount = subjTasks.filter(t => t.step1 && t.step2 && t.step3).length;
+        const listHTML = subjTasks.length === 0
+          ? `<div class="py-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">등록된 ${subj.name} 계획이 없습니다</div>`
+          : subjTasks.map(renderPcTaskItem).join('');
+
+        return `
+          <div class="bg-white rounded-2xl border ${subj.border} shadow-2xs flex flex-col overflow-hidden hover:shadow-md transition-all">
+            <div class="px-4 py-3 ${subj.headerBg} border-b ${subj.border} flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg ${subj.badgeBg} ${subj.badgeText} flex items-center justify-center text-xs font-extrabold">
+                  <i class="fa-solid ${subj.icon}"></i>
+                </span>
+                <h3 class="font-extrabold text-slate-800 text-base">${subj.name}</h3>
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-white/90 text-slate-600 border border-slate-200/70">${masteredCount}/${subjTasks.length}</span>
+              </div>
+              <button onclick="openTaskModal(null, '${dateStr}', '${subj.id}')" title="${subj.name} 계획 추가"
+                class="w-7 h-7 rounded-lg bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 flex items-center justify-center text-xs transition-colors">
+                <i class="fa-solid fa-plus"></i>
+              </button>
+            </div>
+            <div class="p-3.5 flex-1 space-y-2.5">${listHTML}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPcTaskItem(task) {
+      const isMastered = task.step1 && task.step2 && task.step3;
+      const isStarted = task.step1 || task.step2 || task.step3;
+      const cardStyle = isMastered ? 'bg-emerald-50/60 border-emerald-300' : isStarted ? 'bg-sky-50/40 border-sky-200' : 'bg-white border-slate-200';
+
+      return `
+        <div class="p-3 rounded-xl border ${cardStyle} transition-all group">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-bold leading-snug break-words ${isMastered ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHTML(task.title)}</p>
+              ${task.memo ? `<p class="text-xs text-slate-500 mt-1 flex items-center gap-1"><i class="fa-regular fa-note-sticky text-[10px]"></i> ${escapeHTML(task.memo)}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+              <button onclick="openTaskModal('${task.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-slate-100 text-xs" title="수정"><i class="fa-solid fa-pen"></i></button>
+              <button onclick="deleteTask('${task.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 text-xs" title="삭제"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+          <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-1.5">
+            <span class="text-[11px] font-bold text-slate-400">회독 체크</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="toggleTaskStep('${task.id}', 1)" class="px-2.5 py-1 rounded-lg text-xs font-extrabold border flex items-center gap-1 touch-scale ${
+                task.step1 ? 'bg-sky-500 text-white border-sky-600' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-sky-50 hover:text-sky-600'
+              }"><i class="fa-solid ${task.step1 ? 'fa-square-check' : 'fa-square'} text-[11px]"></i><span>1차</span></button>
+              <button type="button" onclick="toggleTaskStep('${task.id}', 2)" class="px-2.5 py-1 rounded-lg text-xs font-extrabold border flex items-center gap-1 touch-scale ${
+                task.step2 ? 'bg-indigo-500 text-white border-indigo-600' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-indigo-50 hover:text-indigo-600'
+              }"><i class="fa-solid ${task.step2 ? 'fa-square-check' : 'fa-square'} text-[11px]"></i><span>2차</span></button>
+              <button type="button" onclick="toggleTaskStep('${task.id}', 3)" class="px-2.5 py-1 rounded-lg text-xs font-extrabold border flex items-center gap-1 touch-scale ${
+                task.step3 ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-emerald-50 hover:text-emerald-600'
+              }"><i class="fa-solid ${task.step3 ? 'fa-square-check' : 'fa-square'} text-[11px]"></i><span>3차</span></button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPcWeeklyView() {
+      const weekDates = getWeekDates(state.selectedDate);
+      const todayISO = getTodayISO();
+      document.getElementById('pc-weekly-title').textContent = `${formatMonthDayWeekday(weekDates[0])} ~ ${formatMonthDayWeekday(weekDates[6])} 주간 학습 플래너`;
+
+      document.getElementById('pc-weekly-grid').innerHTML = weekDates.map((isoDate, idx) => {
+        const isToday = isoDate === todayISO;
+        const isSelected = isoDate === state.selectedDate;
+        const isWeekend = idx >= 5;
+        const dayTasks = sortTasksBySubject(getFilteredTasks(state.tasks.filter(t => t.date === isoDate)));
+        const headerBg = isToday ? 'bg-indigo-600 text-white' : isWeekend ? 'bg-slate-100 text-slate-800' : 'bg-slate-50 text-slate-800';
+
+        const tasksHTML = dayTasks.length === 0
+          ? `<div class="py-8 text-center text-[11px] text-slate-400">계획 없음</div>`
+          : dayTasks.map(task => {
+              const subj = SUBJECTS.find(s => s.id === task.subject) || SUBJECTS[6];
+              const isMastered = task.step1 && task.step2 && task.step3;
+              return `
+                <div class="p-2.5 rounded-xl border ${isMastered ? 'bg-emerald-50/50 border-emerald-200' : 'bg-white border-slate-200'} shadow-2xs hover:border-indigo-300 transition-all">
+                  <div class="flex items-center justify-between gap-1 mb-1">
+                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${subj.badgeBg} ${subj.badgeText}">${subj.name}</span>
+                    <button onclick="openTaskModal('${task.id}')" class="text-slate-400 hover:text-indigo-600 text-[10px] p-0.5"><i class="fa-solid fa-pen"></i></button>
+                  </div>
+                  <p class="text-xs font-bold leading-snug mb-2 break-words ${isMastered ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHTML(task.title)}</p>
+                  <div class="grid grid-cols-3 gap-1">
+                    <button onclick="toggleTaskStep('${task.id}', 1)" class="py-0.5 rounded text-[10px] font-extrabold border ${task.step1 ? 'bg-sky-500 text-white border-sky-600' : 'bg-slate-50 text-slate-500 border-slate-200'}">1차</button>
+                    <button onclick="toggleTaskStep('${task.id}', 2)" class="py-0.5 rounded text-[10px] font-extrabold border ${task.step2 ? 'bg-indigo-500 text-white border-indigo-600' : 'bg-slate-50 text-slate-500 border-slate-200'}">2차</button>
+                    <button onclick="toggleTaskStep('${task.id}', 3)" class="py-0.5 rounded text-[10px] font-extrabold border ${task.step3 ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-slate-50 text-slate-500 border-slate-200'}">3차</button>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+        return `
+          <div class="bg-white rounded-2xl border ${isToday ? 'border-indigo-400 ring-2 ring-indigo-100' : isSelected ? 'border-slate-400' : 'border-slate-200'} shadow-2xs flex flex-col overflow-hidden min-h-[280px]">
+            <div class="px-3 py-2.5 ${headerBg} border-b border-slate-200/70 flex items-center justify-between">
+              <button onclick="jumpToDailyView('${isoDate}')" class="text-left hover:underline flex items-center gap-1.5 font-extrabold text-sm">
+                <span>${formatMonthDayWeekday(isoDate)}</span>
+                ${isToday ? '<span class="text-[10px] px-1.5 bg-white text-indigo-600 rounded-full font-extrabold">오늘</span>' : ''}
+              </button>
+              <button onclick="openTaskModal(null, '${isoDate}')" class="w-6 h-6 rounded-lg ${isToday ? 'bg-indigo-500 hover:bg-indigo-400 text-white' : 'bg-white hover:bg-slate-200 text-slate-600 border border-slate-200'} flex items-center justify-center text-xs">
+                <i class="fa-solid fa-plus"></i>
+              </button>
+            </div>
+            <div class="p-2.5 flex-1 space-y-2 bg-slate-50/30">${tasksHTML}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPcMonthlyView() {
+      const baseDate = parseISODate(state.selectedDate);
+      const year = baseDate.getFullYear();
+      const month = baseDate.getMonth();
+      const todayISO = getTodayISO();
+
+      document.getElementById('pc-monthly-title').textContent = `${year}년 ${month + 1}월 월간 학습 플래너`;
+
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const startDow = firstDay.getDay();
+      const offsetToMonday = startDow === 0 ? -6 : 1 - startDow;
+
+      const calStart = new Date(year, month, 1 + offsetToMonday);
+      const totalCells = Math.ceil((Math.abs(offsetToMonday) + lastDay.getDate()) / 7) * 7;
+
+      const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+      const monthTasks = getFilteredTasks(state.tasks.filter(t => t.date.startsWith(monthPrefix)));
+      const monthMastered = monthTasks.filter(t => t.step1 && t.step2 && t.step3).length;
+
+      document.getElementById('pc-monthly-badges').innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-extrabold">이번 달 계획 ${monthTasks.length}개</span>
+        <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 font-extrabold">3차 마스터 ${monthMastered}개</span>
+      `;
+
+      let cellsHTML = '';
+      for (let i = 0; i < totalCells; i++) {
+        const cellDate = new Date(calStart);
+        cellDate.setDate(calStart.getDate() + i);
+        const isoDate = toISODateString(cellDate);
+        const isCurrentMonth = cellDate.getMonth() === month;
+        const isToday = isoDate === todayISO;
+
+        const dayTasks = sortTasksBySubject(getFilteredTasks(state.tasks.filter(t => t.date === isoDate)));
+        const visibleTasks = dayTasks.slice(0, 3);
+        const hiddenCount = dayTasks.length - 3;
+
+        const itemsHTML = visibleTasks.map(task => {
+          const subj = SUBJECTS.find(s => s.id === task.subject) || SUBJECTS[6];
+          const isMastered = task.step1 && task.step2 && task.step3;
+          return `
+            <div onclick="event.stopPropagation(); jumpToDailyView('${isoDate}')" class="px-1.5 py-1 rounded-md border text-[11px] flex items-center justify-between gap-1 cursor-pointer hover:border-indigo-300 ${
+              isMastered ? 'bg-emerald-50/80 border-emerald-200 text-slate-500' : 'bg-white border-slate-200/80 text-slate-700'
+            }">
+              <div class="flex items-center gap-1 min-w-0">
+                <span class="px-1 rounded text-[9px] font-extrabold shrink-0 ${subj.badgeBg} ${subj.badgeText}">${subj.name}</span>
+                <span class="truncate font-semibold ${isMastered ? 'line-through' : ''}">${escapeHTML(task.title)}</span>
+              </div>
+              <div class="flex items-center gap-0.5 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full ${task.step1 ? 'bg-sky-500' : 'bg-slate-200'}"></span>
+                <span class="w-1.5 h-1.5 rounded-full ${task.step2 ? 'bg-indigo-500' : 'bg-slate-200'}"></span>
+                <span class="w-1.5 h-1.5 rounded-full ${task.step3 ? 'bg-emerald-500' : 'bg-slate-200'}"></span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        cellsHTML += `
+          <div onclick="jumpToDailyView('${isoDate}')" class="min-h-[125px] p-2 flex flex-col justify-between transition-colors cursor-pointer group ${
+            !isCurrentMonth ? 'bg-slate-50/80 text-slate-400' : isToday ? 'bg-indigo-50/30' : 'bg-white hover:bg-slate-50/70'
+          }">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-extrabold px-1.5 py-0.5 rounded-md ${
+                  isToday ? 'bg-indigo-600 text-white' : isCurrentMonth ? 'text-slate-700 group-hover:text-indigo-600' : 'text-slate-400'
+                }">${formatMonthDayWeekday(isoDate)}</span>
+                <button onclick="event.stopPropagation(); openTaskModal(null, '${isoDate}')" class="opacity-0 group-hover:opacity-100 w-5 h-5 rounded bg-slate-200/80 hover:bg-indigo-600 hover:text-white text-slate-600 flex items-center justify-center text-[10px]">
+                  <i class="fa-solid fa-plus"></i>
+                </button>
+              </div>
+              <div class="space-y-1">
+                ${itemsHTML}
+                ${hiddenCount > 0 ? `<div class="text-[10px] font-extrabold text-indigo-600 pl-1">+ ${hiddenCount}개 더보기</div>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('pc-monthly-grid').innerHTML = cellsHTML;
+    }
+
+    function renderMobileStudyCard(task) {
+      const subj = SUBJECTS.find(s => s.id === task.subject) || SUBJECTS[6];
+      const isMastered = task.step1 && task.step2 && task.step3;
+
+      return `
+        <article class="rounded-3xl border ${isMastered ? 'bg-emerald-50/70 border-emerald-300/90' : 'bg-white border-slate-200/90'} p-4 shadow-soft transition-all">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-xl text-xs font-extrabold ${subj.badgeBg} ${subj.badgeText} flex items-center gap-1.5">
+                <i class="fa-solid ${subj.icon} text-[11px]"></i><span>${subj.name}</span>
+              </span>
+              ${isMastered ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white">3차 마스터</span>' : ''}
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="openTaskModal('${task.id}')" aria-label="수정" class="w-10 h-10 rounded-xl text-slate-400 active:bg-slate-100 active:text-indigo-600 flex items-center justify-center touch-scale"><i class="fa-solid fa-pen text-sm"></i></button>
+              <button onclick="deleteTask('${task.id}')" aria-label="삭제" class="w-10 h-10 rounded-xl text-slate-400 active:bg-rose-50 active:text-rose-600 flex items-center justify-center touch-scale"><i class="fa-solid fa-trash-can text-sm"></i></button>
+            </div>
+          </div>
+
+          <div class="px-0.5">
+            <h3 class="text-[16px] font-bold leading-relaxed break-words ${isMastered ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHTML(task.title)}</h3>
+            ${task.memo ? `<p class="mt-1.5 text-[13px] font-medium text-slate-500 flex items-center gap-1.5"><i class="fa-regular fa-note-sticky text-slate-400"></i><span>${escapeHTML(task.memo)}</span></p>` : ''}
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2">
+            <button type="button" onclick="toggleTaskStep('${task.id}', 1)" class="min-h-[44px] rounded-full text-[13px] font-extrabold border-2 flex items-center justify-center gap-1.5 touch-scale ${
+              task.step1 ? 'bg-sky-500 text-white border-sky-600 shadow-2xs' : 'bg-slate-50 text-slate-600 border-slate-200 active:bg-sky-50'
+            }"><i class="fa-solid ${task.step1 ? 'fa-circle-check' : 'fa-circle'} text-sm"></i><span>1차</span></button>
+            <button type="button" onclick="toggleTaskStep('${task.id}', 2)" class="min-h-[44px] rounded-full text-[13px] font-extrabold border-2 flex items-center justify-center gap-1.5 touch-scale ${
+              task.step2 ? 'bg-indigo-500 text-white border-indigo-600 shadow-2xs' : 'bg-slate-50 text-slate-600 border-slate-200 active:bg-indigo-50'
+            }"><i class="fa-solid ${task.step2 ? 'fa-circle-check' : 'fa-circle'} text-sm"></i><span>2차</span></button>
+            <button type="button" onclick="toggleTaskStep('${task.id}', 3)" class="min-h-[44px] rounded-full text-[13px] font-extrabold border-2 flex items-center justify-center gap-1.5 touch-scale ${
+              task.step3 ? 'bg-emerald-500 text-white border-emerald-600 shadow-2xs' : 'bg-slate-50 text-slate-600 border-slate-200 active:bg-emerald-50'
+            }"><i class="fa-solid ${task.step3 ? 'fa-circle-check' : 'fa-circle'} text-sm"></i><span>3차</span></button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderMobileEmptyState(isoDate) {
+      return `
+        <div class="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center space-y-2.5">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl"><i class="fa-regular fa-calendar-plus"></i></div>
+          <p class="text-[15px] font-extrabold text-slate-700">${formatMonthDayWeekday(isoDate)} 등록된 계획이 없습니다</p>
+          <p class="text-xs text-slate-400">우측 하단 [+ 계획 추가] 버튼을 눌러 학습 목표를 세워보세요.</p>
+        </div>
+      `;
+    }
+
+    function renderMobileDailyView() {
+      const dateStr = state.selectedDate;
+      const isToday = dateStr === getTodayISO();
+      document.getElementById('mob-daily-badge').textContent = isToday ? 'TODAY · 오늘' : 'DAILY · 일간';
+      document.getElementById('mob-daily-raw-date').textContent = dateStr;
+      document.getElementById('mob-daily-title').textContent = `${formatMonthDayWeekday(dateStr)} 오늘의 공부`;
+
+      const dayTasks = sortTasksBySubject(getFilteredTasks(state.tasks.filter(t => t.date === dateStr)));
+      const total = dayTasks.length;
+      const s1 = dayTasks.filter(t => t.step1).length;
+      const s3 = dayTasks.filter(t => t.step1 && t.step2 && t.step3).length;
+      let checks = 0;
+      dayTasks.forEach(t => { checks += (t.step1 ? 1 : 0) + (t.step2 ? 1 : 0) + (t.step3 ? 1 : 0); });
+      const percent = total > 0 ? Math.round((checks / (total * 3)) * 100) : 0;
+
+      document.getElementById('mob-stat-total').textContent = total;
+      document.getElementById('mob-stat-s1').textContent = s1;
+      document.getElementById('mob-stat-s3').textContent = s3;
+      document.getElementById('mob-stat-percent').textContent = `${percent}%`;
+
+      const circumference = 201.06;
+      const circleEl = document.getElementById('mob-stat-circle');
+      circleEl.style.strokeDashoffset = circumference - (percent / 100) * circumference;
+      circleEl.style.stroke = percent === 100 ? '#10b981' : '#4f46e5';
+
+      document.getElementById('mob-daily-list').innerHTML = dayTasks.length === 0
+        ? renderMobileEmptyState(dateStr)
+        : dayTasks.map(renderMobileStudyCard).join('');
+    }
+
+    function renderMobileWeeklyView() {
+      const weekDates = getWeekDates(state.selectedDate);
+      const todayISO = getTodayISO();
+      const weekAllTasks = getFilteredTasks(state.tasks.filter(t => weekDates.includes(t.date)));
+      document.getElementById('mob-weekly-badge').textContent = `이번 주 총 ${weekAllTasks.length}개`;
+
+      document.getElementById('mob-weekly-strip').innerHTML = weekDates.map((isoDate, idx) => {
+        const d = parseISODate(isoDate);
+        const isSelected = isoDate === state.selectedDate;
+        const isToday = isoDate === todayISO;
+        const isWeekend = idx >= 5;
+        const dayTasks = getFilteredTasks(state.tasks.filter(t => t.date === isoDate));
+        const mastered = dayTasks.filter(t => t.step1 && t.step2 && t.step3).length;
+
+        return `
+          <button onclick="selectSpecificDate('${isoDate}')" class="min-h-[68px] py-2 px-1 rounded-2xl border flex flex-col items-center justify-between touch-scale ${
+            isSelected ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : isToday ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-slate-50/70 text-slate-700 border-slate-200/70'
+          }">
+            <span class="text-[11px] font-bold ${isSelected ? 'text-indigo-100' : isWeekend ? 'text-rose-500' : 'text-slate-400'}">${WEEKDAYS_KO[d.getDay()]}</span>
+            <span class="text-[15px] font-extrabold leading-none my-0.5">${d.getDate()}</span>
+            <div class="flex items-center h-2">
+              ${dayTasks.length > 0 ? `<span class="text-[10px] font-extrabold ${isSelected ? 'text-amber-300' : 'text-indigo-600'}">${mastered}/${dayTasks.length}</span>` : `<span class="w-1 h-1 rounded-full ${isSelected ? 'bg-indigo-400' : 'bg-slate-300'}"></span>`}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('mob-weekly-day-title').textContent = `${formatMonthDayWeekday(state.selectedDate)} 학습 목록`;
+      const selectedDayTasks = sortTasksBySubject(getFilteredTasks(state.tasks.filter(t => t.date === state.selectedDate)));
+      document.getElementById('mob-weekly-list').innerHTML = selectedDayTasks.length === 0
+        ? renderMobileEmptyState(state.selectedDate)
+        : selectedDayTasks.map(renderMobileStudyCard).join('');
+    }
+
+    function renderMobileMonthlyView() {
+      const baseDate = parseISODate(state.selectedDate);
+      const year = baseDate.getFullYear();
+      const month = baseDate.getMonth();
+      const todayISO = getTodayISO();
+      document.getElementById('mob-monthly-header').textContent = `${year}년 ${month + 1}월 학습 달력`;
+
+      const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+      const monthTasks = getFilteredTasks(state.tasks.filter(t => t.date.startsWith(monthPrefix)));
+      const monthMastered = monthTasks.filter(t => t.step1 && t.step2 && t.step3).length;
+
+      document.getElementById('mob-monthly-pills').innerHTML = `
+        <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700">계획 ${monthTasks.length}</span>
+        <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700">완료 ${monthMastered}</span>
+      `;
+
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const startDow = firstDay.getDay();
+      const offsetToMonday = startDow === 0 ? -6 : 1 - startDow;
+      const calStart = new Date(year, month, 1 + offsetToMonday);
+      const totalCells = Math.ceil((Math.abs(offsetToMonday) + lastDay.getDate()) / 7) * 7;
+
+      let cellsHTML = '';
+      for (let i = 0; i < totalCells; i++) {
+        const cellDate = new Date(calStart);
+        cellDate.setDate(calStart.getDate() + i);
+        const isoDate = toISODateString(cellDate);
+        const isCurrentMonth = cellDate.getMonth() === month;
+        const isToday = isoDate === todayISO;
+        const isSelected = isoDate === state.selectedDate;
+        const dayTasks = sortTasksBySubject(getFilteredTasks(state.tasks.filter(t => t.date === isoDate)));
+        const allMastered = dayTasks.length > 0 && dayTasks.every(t => t.step1 && t.step2 && t.step3);
+
+        const dotsHTML = dayTasks.slice(0, 6).map(t => {
+          const subj = SUBJECTS.find(s => s.id === t.subject) || SUBJECTS[6];
+          return `<span class="w-1.5 h-1.5 rounded-full ${subj.dot}"></span>`;
+        }).join('');
+
+        let cellStyle = 'bg-white text-slate-800 border-transparent';
+        if (!isCurrentMonth) cellStyle = 'bg-slate-50/60 text-slate-300 border-transparent';
+        if (isSelected) cellStyle = 'bg-indigo-600 text-white border-indigo-600 shadow-2xs';
+        else if (isToday) cellStyle = 'bg-indigo-50 text-indigo-700 border-indigo-300';
+
+        cellsHTML += `
+          <button onclick="selectSpecificDate('${isoDate}')" class="min-h-[52px] py-1.5 px-1 rounded-2xl border flex flex-col items-center justify-between touch-scale ${cellStyle}">
+            <span class="text-xs font-extrabold leading-none ${allMastered && !isSelected ? 'underline decoration-emerald-500 decoration-2 underline-offset-2' : ''}">${cellDate.getDate()}</span>
+            <div class="flex flex-wrap items-center justify-center gap-0.5 max-w-[32px] min-h-[10px]">${dotsHTML}</div>
+          </button>
+        `;
+      }
+
+      document.getElementById('mob-monthly-grid').innerHTML = cellsHTML;
+      document.getElementById('mob-monthly-agenda-title').textContent = `${formatMonthDayWeekday(state.selectedDate)} 학습 일정`;
+
+      const selectedDayTasks = sortTasksBySubject(getFilteredTasks(state.tasks.filter(t => t.date === state.selectedDate)));
+      document.getElementById('mob-monthly-agenda-list').innerHTML = selectedDayTasks.length === 0
+        ? renderMobileEmptyState(state.selectedDate)
+        : selectedDayTasks.map(renderMobileStudyCard).join('');
+    }
+
+    /**
+     * ============================================================================
+     * 11. 유틸리티, 전역 바인딩 및 부트스트랩 초기화
+     * ============================================================================
+     */
+    function pulseSyncIndicator() {
+      ['pc-sync-dot', 'mob-sync-dot'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('sync-pulse');
+        void el.offsetWidth;
+        el.classList.add('sync-pulse');
+      });
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'success'
+        ? 'bg-slate-900 text-white border-emerald-400'
+        : type === 'error'
+          ? 'bg-rose-600 text-white border-rose-300'
+          : 'bg-slate-800 text-white border-indigo-400';
+
+      toast.className = `px-4 py-3 rounded-2xl shadow-xl border-l-4 text-xs sm:text-sm font-extrabold flex items-center justify-center text-center transition-all duration-300 transform -translate-y-2 opacity-0 ${bgClass}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('-translate-y-2', 'opacity-0'));
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    Object.assign(window, {
+      switchAuthTab,
+      handleAuthLogin,
+      handleAuthSignup,
+      handleAuthReset,
+      enterOfflineDemoMode,
+      handleLogout,
+      openFbConfigModal,
+      closeFbConfigModal,
+      copyFamilyRules,
+      saveFbConfigFromModal,
+      clearSavedFbConfig,
+      openProfileModal,
+      closeProfileModal,
+      handleSaveProfile,
+      openCheerModal,
+      closeCheerModal,
+      handleQuickCheerSave,
+      setLayoutMode,
+      switchView,
+      navigateDate,
+      selectSpecificDate,
+      jumpToDailyView,
+      goToToday,
+      onDatePickerChange,
+      setSubjectFilter,
+      toggleTaskStep,
+      handleQuickAdd,
+      deleteTask,
+      openTaskModal,
+      selectModalSubjectPill,
+      closeTaskModal,
+      handleSaveTask,
+      exportDataJSON,
+      importDataJSON,
+      toggleResetConfirm,
+      clearAllData,
+      loadSampleData
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      updateFirebaseConfigUiVisibility();
+      initSubjectSelectors();
+      renderFilterBars();
+
+      try {
+        const savedPref = localStorage.getItem(LAYOUT_PREF_KEY);
+        if (savedPref && ['auto', 'pc', 'mobile'].includes(savedPref)) {
+          state.layoutMode = savedPref;
+        }
+      } catch (_) {}
+
+      const hasSaved = loadLocalState();
+      if (!hasSaved) {
+        await loadSampleData(false);
+      }
+
+      switchView('daily');
+
+      // Firebase Config 로드 (코드 내장 DEFAULT_FIREBASE_CONFIG 우선, 없으면 브라우저 저장값)
+      let configToUse = DEFAULT_FIREBASE_CONFIG;
+      try {
+        const savedFb = localStorage.getItem(FB_CONFIG_PREF_KEY);
+        if (!configToUse && savedFb) {
+          configToUse = JSON.parse(savedFb);
+        }
+      } catch (_) {}
+
+      await initFirebaseEngine(configToUse);
+    });
+  </script>
+</body>
+</html>
